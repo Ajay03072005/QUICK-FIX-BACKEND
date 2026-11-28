@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.example.Quick_fix.Entity.CommissionRuleEntity;
 import com.example.Quick_fix.Entity.LedgerEntryEntity;
@@ -99,19 +100,23 @@ public class FinanceService {
         return earning;
     }
 
+    @PreAuthorize("@accessControl.isProvider(authentication, #providerUniqueId)")
     public List<ProviderEarningEntity> getProviderEarnings(String providerUniqueId) {
         return providerEarningRepository.findByProvider_UniqueId(providerUniqueId);
     }
 
+    @PreAuthorize("@accessControl.isProvider(authentication, #providerUniqueId)")
     public List<LedgerEntryEntity> getProviderLedger(String providerUniqueId) {
         return ledgerEntryRepository.findByProvider_UniqueId(providerUniqueId);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     public List<LedgerEntryEntity> getAllLedgerEntries() {
         return ledgerEntryRepository.findAll();
     }
 
     @Transactional
+    @PreAuthorize("@accessControl.isProvider(authentication, #providerUniqueId)")
     public PayoutEntity createPayout(String providerUniqueId, Double amount) {
         ProviderEntity provider = providerRepository.findByUniqueId(providerUniqueId)
                 .orElseThrow(() -> new RuntimeException("Provider not found"));
@@ -138,6 +143,7 @@ public class FinanceService {
         return payout;
     }
 
+    @PreAuthorize("@accessControl.isProvider(authentication, #providerUniqueId)")
     public List<PayoutEntity> getProviderPayouts(String providerUniqueId) {
         return payoutRepository.findByProvider_UniqueId(providerUniqueId);
     }

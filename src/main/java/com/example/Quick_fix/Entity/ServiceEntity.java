@@ -14,7 +14,7 @@ public class ServiceEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Column(name = "UNIQUE_ID", nullable = false, unique = true, length = 6)
+    @Column(name = "UNIQUE_ID", nullable = false, unique = true, length = 30)
     private String uniqueId;
 
     @Column(name = "SERVICE_TYPE", nullable = false, unique = true, length = 100)

@@ -3,6 +3,7 @@ package com.example.Quick_fix.service;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.example.Quick_fix.Entity.CustomerEntity;
 import com.example.Quick_fix.Entity.ReviewEntity;
@@ -28,6 +29,7 @@ public class ReviewService {
     private final Common commons;
 
     @Transactional
+    @PreAuthorize("@accessControl.isCustomer(authentication, #customerUniqueId)")
     public ReviewResponseModel createReview(String customerUniqueId, ReviewRequestModel request) {
         CustomerEntity customer = customerRepository.findByUniqueId(customerUniqueId)
                 .orElseThrow(() -> new RuntimeException("Customer not found"));
@@ -69,6 +71,7 @@ public class ReviewService {
                 .stream().map(this::mapReviewResponse).toList();
     }
 
+    @PreAuthorize("@accessControl.isCustomer(authentication, #customerUniqueId)")
     public List<ReviewResponseModel> getCustomerReviews(String customerUniqueId) {
         return reviewRepository.findByCustomer_UniqueId(customerUniqueId)
                 .stream().map(this::mapReviewResponse).toList();

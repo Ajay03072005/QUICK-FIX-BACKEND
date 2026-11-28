@@ -19,8 +19,11 @@ public class JwtTokenProvider {
     private final long jwtExpirationInMs;
 
     public JwtTokenProvider(
-            @Value("${APP_JWT_SECRET:${app.jwt.secret:QuickFixSecretKeyForJWTSigningThatIsAtLeast32BytesLong!}}") String secret,
+            @Value("${app.jwt.secret}") String secret,
             @Value("${app.jwt.expiration-ms:86400000}") long jwtExpirationInMs) {
+        if (secret == null || secret.length() < 32) {
+            throw new IllegalArgumentException("APP_JWT_SECRET must contain at least 32 characters");
+        }
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.jwtExpirationInMs = jwtExpirationInMs;
     }

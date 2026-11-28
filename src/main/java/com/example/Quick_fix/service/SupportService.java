@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.example.Quick_fix.Entity.CustomerEntity;
 import com.example.Quick_fix.Entity.ProviderEntity;
@@ -32,6 +33,7 @@ public class SupportService {
     private final Common commons;
 
     @Transactional
+    @PreAuthorize("@accessControl.canCreateSupportTicket(authentication, #customerUniqueId, #providerUniqueId, #bookingUniqueId)")
     public SupportTicketEntity createTicket(String subject, String category, String priority, String customerUniqueId, String providerUniqueId, String bookingUniqueId, String initialMessage) {
         SupportTicketEntity ticket = new SupportTicketEntity();
         ticket.setUniqueId(commons.generateUniqueId());

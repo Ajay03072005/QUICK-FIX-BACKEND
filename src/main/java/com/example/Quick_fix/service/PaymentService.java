@@ -14,6 +14,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.example.Quick_fix.Entity.CustomerAuthEntity;
 import com.example.Quick_fix.Entity.PaymentEntity;
@@ -45,19 +46,20 @@ public class PaymentService {
 	private final BookingRepository bookingRepository;
 	private final CustomerAuthRepository customerAuthRepository;
 
-	@Value("${razorpay.key.id:rzp_test_mockkey12345}")
+	@Value("${razorpay.key.id:}")
 	private String razorpayKeyId;
 
-	@Value("${razorpay.key.secret:mocksecretkey12345}")
+	@Value("${razorpay.key.secret:}")
 	private String razorpayKeySecret;
 
-	@Value("${razorpay.webhook.secret:whsec_mocksecret12345}")
+	@Value("${razorpay.webhook.secret:}")
 	private String razorpayWebhookSecret;
 
 	// ---------------------------------------------------------
 	// CREATE OR REUSE ORDER
 	// ---------------------------------------------------------
 	@Transactional
+	@PreAuthorize("@accessControl.isBookingCustomer(authentication, #request.bookingUniqueId)")
 	public PaymentOrderResponseModel createOrder(CreateOrderRequestModel request) {
 
 		ServiceBookingEntity booking = bookingRepository.findByUniqueId(request.getBookingUniqueId())
@@ -145,6 +147,7 @@ public class PaymentService {
 	// VERIFY CHECKOUT RESPONSE
 	// ---------------------------------------------------------
 	@Transactional
+	@PreAuthorize("@accessControl.isPaymentVerificationAuthorized(authentication, #request.paymentUniqueId, #request.razorpayOrderId)")
 	public PaymentVerificationResponseModel verifyPayment(PaymentVerificationRequestModel request) {
 
 		PaymentEntity payment;
@@ -223,6 +226,7 @@ public class PaymentService {
 	// ---------------------------------------------------------
 	// GET PAYMENT BY BOOKING UNIQUE ID
 	// ---------------------------------------------------------
+	@PreAuthorize("@accessControl.isBookingPaymentCustomer(authentication, #bookingUniqueId)")
 	public PaymentResponseModel getBookingPayment(String bookingUniqueId) {
 		PaymentEntity payment = paymentRepository.findByBooking_UniqueId(bookingUniqueId)
 				.orElseThrow(() -> new RuntimeException("No payment found for booking: " + bookingUniqueId));
@@ -233,6 +237,7 @@ public class PaymentService {
 	// ---------------------------------------------------------
 	// GET PAYMENT BY PAYMENT UNIQUE ID
 	// ---------------------------------------------------------
+	@PreAuthorize("@accessControl.isPaymentCustomer(authentication, #uniqueId)")
 	public PaymentResponseModel getPaymentByUniqueId(String uniqueId) {
 		PaymentEntity payment = paymentRepository.findByUniqueId(uniqueId)
 				.orElseThrow(() -> new RuntimeException("Payment not found: " + uniqueId));
@@ -247,6 +252,9 @@ public class PaymentService {
 	public String processWebhook(String payload, String signature) {
 		if (signature == null || signature.isBlank()) {
 			throw new RuntimeException("Missing Razorpay signature header");
+		}
+		if (razorpayWebhookSecret == null || razorpayWebhookSecret.isBlank()) {
+			throw new IllegalStateException("Razorpay webhook is not configured");
 		}
 
 		// Verify signature against raw payload
@@ -308,11 +316,9 @@ public class PaymentService {
 	// HELPER METHOD: CREATE RAZORPAY ORDER
 	// ---------------------------------------------------------
 	private String createRazorpayOrder(String paymentUniqueId, long amountInPaise, String currency) {
-		// Handle fallback for test/mock key or offline development
-		if (isMockCredentials()) {
-			String mockOrderId = "order_mock_" + System.currentTimeMillis();
-			log.info("Using mock Razorpay order: {}", mockOrderId);
-			return mockOrderId;
+		if (razorpayKeyId == null || razorpayKeyId.isBlank()
+				|| razorpayKeySecret == null || razorpayKeySecret.isBlank()) {
+			throw new IllegalStateException("Razorpay payment processing is not configured");
 		}
 
 		try {
@@ -327,8 +333,8 @@ public class PaymentService {
 			Order order = razorpayClient.orders.create(orderRequest);
 			return order.get("id");
 		} catch (RazorpayException e) {
-			log.warn("Failed to create live Razorpay order (fallback to mock order): {}", e.getMessage());
-			return "order_mock_" + System.currentTimeMillis();
+			log.error("Failed to create Razorpay order", e);
+			throw new IllegalStateException("Unable to create payment order", e);
 		}
 	}
 
@@ -336,9 +342,10 @@ public class PaymentService {
 	// HELPER METHOD: VERIFY SIGNATURE
 	// ---------------------------------------------------------
 	private boolean verifyRazorpaySignature(String orderId, String paymentId, String signature) {
-		if (isMockCredentials() || signature.startsWith("mock_sig_")) {
-			log.info("Accepting signature under mock mode or mock signature prefix");
-			return true;
+		if (signature == null || signature.isBlank()
+				|| razorpayKeySecret == null || razorpayKeySecret.isBlank()
+				|| orderId == null || paymentId == null) {
+			return false;
 		}
 
 		try {
@@ -367,10 +374,6 @@ public class PaymentService {
 		} catch (Exception e) {
 			throw new RuntimeException("Failed to calculate HMAC SHA256", e);
 		}
-	}
-
-	private boolean isMockCredentials() {
-		return razorpayKeyId == null || razorpayKeyId.contains("mockkey") || razorpayKeySecret == null || razorpayKeySecret.contains("mocksecret");
 	}
 
 	private String generateUniqueId() {

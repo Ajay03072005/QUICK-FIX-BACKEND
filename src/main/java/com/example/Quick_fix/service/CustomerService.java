@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.example.Quick_fix.Entity.CustomerAddressEntity;
 import com.example.Quick_fix.Entity.CustomerAuthEntity;
@@ -47,6 +48,7 @@ public class CustomerService {
 	// CUSTOMER
 	// =========================================================
 
+	@PreAuthorize("hasRole('ADMIN')")
 	public CustomerResponseModel createCustomer(CustomerRequestModel request) {
 
 		CustomerEntity customer = new CustomerEntity();
@@ -63,6 +65,7 @@ public class CustomerService {
 		return mapCustomerResponse(customer);
 	}
 
+	@PreAuthorize("@accessControl.isCustomer(authentication, #customerUniqueId)")
 	public CustomerResponseModel getCustomer(String customerUniqueId) {
 
 		CustomerEntity customer = customerRepository.findByUniqueId(customerUniqueId)
@@ -71,6 +74,7 @@ public class CustomerService {
 		return mapCustomerResponse(customer);
 	}
 
+	@PreAuthorize("@accessControl.isCustomer(authentication, #customerUniqueId)")
 	public CustomerResponseModel updateCustomer(String customerUniqueId, CustomerRequestModel request) {
 
 		CustomerEntity customer = customerRepository.findByUniqueId(customerUniqueId)
@@ -89,6 +93,7 @@ public class CustomerService {
 		return mapCustomerResponse(customer);
 	}
 
+	@PreAuthorize("@accessControl.isCustomer(authentication, #customerUniqueId)")
 	public void deleteCustomer(String customerUniqueId) {
 
 		CustomerEntity customer = customerRepository.findByUniqueId(customerUniqueId)
@@ -145,6 +150,7 @@ public class CustomerService {
 	// ADDRESS
 	// =========================================================
 
+	@PreAuthorize("@accessControl.isCustomer(authentication, #customerUniqueId)")
 	public CustomerAddressResponseModel addAddress(String customerUniqueId, CustomerAddressRequestModel request) {
 
 		CustomerEntity customer = customerRepository.findByUniqueId(customerUniqueId)
@@ -169,6 +175,7 @@ public class CustomerService {
 		return mapAddressResponse(address);
 	}
 
+	@PreAuthorize("@accessControl.isCustomer(authentication, #customerUniqueId)")
 	public List<CustomerAddressResponseModel> getAddresses(String customerUniqueId) {
 
 		if (!customerRepository.existsByuniqueId(customerUniqueId)) {
@@ -178,6 +185,7 @@ public class CustomerService {
 		return customerAddressRepository.findByCustomerId(customer.getId()).stream().map(this::mapAddressResponse).toList();
 	}
 
+	@PreAuthorize("@accessControl.isCustomer(authentication, #customerUniqueId)")
 	public CustomerAddressResponseModel updateAddress(String customerUniqueId,String addressUniqueId,
 			CustomerAddressRequestModel request) {
 
@@ -205,6 +213,7 @@ public class CustomerService {
 		return mapAddressResponse(address);
 	}
 
+	@PreAuthorize("@accessControl.isCustomer(authentication, #customerUniqueId)")
 	public void deleteAddress(String customerUniqueId , String addressUniqueId) {
 		
 		CustomerEntity customer = customerRepository.findByUniqueId(customerUniqueId).orElseThrow();
@@ -222,6 +231,7 @@ public class CustomerService {
 	// CONTACT
 	// =========================================================
 
+	@PreAuthorize("@accessControl.isCustomer(authentication, #customerUniqueId)")
 	public CustomerContactResponseModel addContact(String customerUniqueId, CustomerContactRequestModel request) {
 
 		CustomerEntity customer = customerRepository.findByUniqueId(customerUniqueId)
@@ -240,6 +250,7 @@ public class CustomerService {
 		return mapContactResponse(contact);
 	}
 
+	@PreAuthorize("@accessControl.isCustomer(authentication, #customerUniqueId)")
 	public List<CustomerContactResponseModel> getContacts(String customerUniqueId) {
 
 		if (!customerRepository.existsByuniqueId(customerUniqueId)) {
@@ -249,6 +260,7 @@ public class CustomerService {
 		return customerContactRepository.findByCustomerId(customer.getId()).stream().map(this::mapContactResponse).toList();
 	}
 
+	@PreAuthorize("@accessControl.isCustomer(authentication, #customerUniqueId)")
 	public CustomerContactResponseModel updateContact(String customerUniqueId, String ContactUniqueId,
 			CustomerContactRequestModel request) {
 
@@ -270,6 +282,7 @@ public class CustomerService {
 		return mapContactResponse(contact);
 	}
 
+	@PreAuthorize("@accessControl.isCustomer(authentication, #customerUniqueId)")
 	public void deleteContact(String customerUniqueId, String ContactUniqueId) {
 
 		CustomerContactEntity contact = customerContactRepository.findByUniqueId(ContactUniqueId)

@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.Quick_fix.Entity.ProviderEntity;
@@ -33,6 +34,7 @@ public class ProviderServiceApplicationService {
     private final Common common;
 
     @Transactional
+    @PreAuthorize("@accessControl.isProvider(authentication, #providerUniqueId)")
     public ProviderServiceApplicationResponseModel applyForService(String providerUniqueId, ProviderServiceApplicationRequestModel request) {
         ProviderEntity provider = providerRepository.findByUniqueId(providerUniqueId)
                 .orElseThrow(() -> new RuntimeException("Provider not found: " + providerUniqueId));
@@ -74,6 +76,7 @@ public class ProviderServiceApplicationService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@accessControl.isProvider(authentication, #providerUniqueId)")
     public List<ProviderServiceApplicationResponseModel> getApplicationsByProvider(String providerUniqueId) {
         return applicationRepository.findByProvider_UniqueId(providerUniqueId).stream()
                 .map(this::mapToResponse)
@@ -92,6 +95,7 @@ public class ProviderServiceApplicationService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@accessControl.isProviderServiceApplication(authentication, #uniqueId)")
     public ProviderServiceApplicationResponseModel getApplicationByUniqueId(String uniqueId) {
         ProviderServiceApplicationEntity app = applicationRepository.findByUniqueId(uniqueId)
                 .orElseThrow(() -> new RuntimeException("Application not found: " + uniqueId));

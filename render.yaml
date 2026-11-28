@@ -9,15 +9,21 @@ services:
     envVars:
       - key: PORT
         value: 8082
-      - key: SPRING_DATASOURCE_URL
-        value: jdbc:h2:mem:quickfix;DB_CLOSE_DELAY=-1;MODE=MySQL
-      - key: SPRING_DATASOURCE_USERNAME
-        value: sa
-      - key: SPRING_DATASOURCE_PASSWORD
-        value: ""
-      - key: SPRING_DATASOURCE_DRIVER_CLASS_NAME
-        value: org.h2.Driver
+      - key: TIDB_URL
+        sync: false
+      - key: TIDB_USERNAME
+        sync: false
+      - key: TIDB_PASSWORD
+        sync: false
       - key: APP_JWT_SECRET
         generateValue: true
+      - key: APP_SEED_ENABLED
+        value: "false"
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
       - key: WEBSOCKET_ALLOWED_ORIGINS
         sync: false

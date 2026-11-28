@@ -17,8 +17,14 @@ import com.example.Quick_fix.Enums.ServiceType;
 import com.example.Quick_fix.repository.ProviderRepository;
 import com.example.Quick_fix.repository.ServiceGuidanceRepository;
 import com.example.Quick_fix.repository.ServiceRepository;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 @Configuration
+@ConditionalOnProperty(
+    name = "app.seed.enabled",
+    havingValue = "true",
+    matchIfMissing = true
+)
 public class DatabaseSeeder {
     @Bean
     CommandLineRunner seedDatabase(ServiceRepository serviceRepository, ProviderRepository providerRepository, ServiceGuidanceRepository guidanceRepository) {

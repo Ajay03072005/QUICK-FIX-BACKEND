@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 import java.util.concurrent.ThreadLocalRandom;
 
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.example.Quick_fix.Entity.BookingAddressEntity;
 import com.example.Quick_fix.Entity.CustomerAddressEntity;
@@ -62,6 +63,7 @@ public class BookingService {
 	// ---------------------------------------------------------
 
 	@Transactional
+	@PreAuthorize("@accessControl.isCustomer(authentication, #customerUniqueId)")
 	public BookingResponseModel createBooking(String customerUniqueId, BookingRequestModel request) {
 
 		CustomerEntity customer = customerRepository.findByUniqueId(customerUniqueId)
@@ -225,6 +227,7 @@ public class BookingService {
 	// ---------------------------------------------------------
 
 	@Transactional
+	@PreAuthorize("@accessControl.isBookingCustomer(authentication, #bookingUniqueId)")
 	public List<ProviderSuggestionResponseModel> findProviders(String bookingUniqueId) {
 		ServiceBookingEntity booking = getBooking(bookingUniqueId);
 		return findProvidersForLocation(
@@ -253,6 +256,7 @@ public class BookingService {
 	}
 
 	@Transactional
+	@PreAuthorize("hasAnyRole('CUSTOMER', 'ADMIN')")
 	public List<ProviderSuggestionResponseModel> findProvidersForServiceAndAddress(String serviceUniqueId, Double latitude, Double longitude, String addressUniqueId, Double maxDistanceKm) {
 		Double targetLatitude = latitude;
 		Double targetLongitude = longitude;
@@ -378,6 +382,7 @@ public class BookingService {
 	// ---------------------------------------------------------
 
 	@Transactional
+	@PreAuthorize("@accessControl.isBookingCustomer(authentication, #bookingUniqueId)")
 	public BookingResponseModel selectProvider(String bookingUniqueId, ProviderSuggestionRequestModel request) {
 
 		ServiceBookingEntity booking = getBooking(bookingUniqueId);
@@ -447,6 +452,7 @@ public class BookingService {
 	// ---------------------------------------------------------
 
 	@Transactional
+	@PreAuthorize("@accessControl.isBookingProvider(authentication, #bookingUniqueId)")
 	public BookingResponseModel acceptBooking(String bookingUniqueId) {
 
 		ServiceBookingEntity booking = getBooking(bookingUniqueId);
@@ -467,6 +473,7 @@ public class BookingService {
 	// ---------------------------------------------------------
 
 	@Transactional
+	@PreAuthorize("@accessControl.isBookingProvider(authentication, #bookingUniqueId)")
 	public BookingResponseModel rejectBooking(String bookingUniqueId) {
 
 		ServiceBookingEntity booking = getBooking(bookingUniqueId);
@@ -483,6 +490,7 @@ public class BookingService {
 	// ---------------------------------------------------------
 
 	@Transactional
+	@PreAuthorize("@accessControl.isBookingCustomer(authentication, #bookingUniqueId)")
 	public BookingResponseModel cancelBooking(String bookingUniqueId) {
 
 		ServiceBookingEntity booking = getBooking(bookingUniqueId);
@@ -505,23 +513,27 @@ public class BookingService {
 	// GET BOOKING
 	// ---------------------------------------------------------
 
+	@PreAuthorize("@accessControl.isBookingParticipant(authentication, #bookingUniqueId)")
 	public BookingResponseModel getBookingResponse(String bookingUniqueId) {
 
 		return mapBookingResponse(getBooking(bookingUniqueId));
 	}
 
+	@PreAuthorize("hasRole('ADMIN')")
 	public List<BookingResponseModel> getAllBookings() {
 		return bookingRepository.findAll().stream()
 				.filter(b -> b.getStatus() != BookingStatus.DRAFT && (b.getProvider() != null || b.getStatus() != BookingStatus.PENDING))
 				.map(this::mapBookingResponse).toList();
 	}
 
+	@PreAuthorize("@accessControl.isCustomer(authentication, #customerUniqueId)")
 	public List<BookingResponseModel> getCustomerBookings(String customerUniqueId) {
 		return bookingRepository.findByCustomer_UniqueId(customerUniqueId).stream()
 				.filter(b -> b.getStatus() != BookingStatus.DRAFT && (b.getProvider() != null || b.getStatus() != BookingStatus.PENDING))
 				.map(this::mapBookingResponse).toList();
 	}
 
+	@PreAuthorize("@accessControl.isProvider(authentication, #providerUniqueId)")
 	public List<BookingResponseModel> getProviderBookings(String providerUniqueId) {
 		return bookingRepository.findByProvider_UniqueId(providerUniqueId).stream()
 				.filter(b -> b.getStatus() != BookingStatus.DRAFT)
@@ -533,6 +545,7 @@ public class BookingService {
 	// ---------------------------------------------------------
 
 	@Transactional
+	@PreAuthorize("hasRole('ADMIN')")
 	public void deleteBooking(String bookingUniqueId) {
 
 		ServiceBookingEntity booking = getBooking(bookingUniqueId);
@@ -690,6 +703,7 @@ public class BookingService {
 
 	// START SERVICE
 	@Transactional
+	@PreAuthorize("@accessControl.isBookingProvider(authentication, #bookingUniqueId)")
 	public BookingResponseModel startBooking(String bookingUniqueId) {
 
 		ServiceBookingEntity booking = getBooking(bookingUniqueId);
@@ -707,6 +721,7 @@ public class BookingService {
 
 	// COMPLETE SERVICE
 	@Transactional
+	@PreAuthorize("@accessControl.isBookingProvider(authentication, #bookingUniqueId)")
 	public BookingResponseModel completeBooking(String bookingUniqueId) {
 
 		ServiceBookingEntity booking = getBooking(bookingUniqueId);
@@ -725,6 +740,7 @@ public class BookingService {
 
 	// PROVIDER CANCEL
 	@Transactional
+	@PreAuthorize("@accessControl.isBookingProvider(authentication, #bookingUniqueId)")
 	public BookingResponseModel providerCancelBooking(String bookingUniqueId) {
 
 		ServiceBookingEntity booking = getBooking(bookingUniqueId);
@@ -745,6 +761,7 @@ public class BookingService {
 	}
 
 	@Transactional
+	@PreAuthorize("@accessControl.isBookingProvider(authentication, #bookingUniqueId)")
 	public BookingResponseModel markEnRoute(String bookingUniqueId) {
 		ServiceBookingEntity booking = getBooking(bookingUniqueId);
 		booking.setStatus(BookingStatus.PROVIDER_EN_ROUTE);

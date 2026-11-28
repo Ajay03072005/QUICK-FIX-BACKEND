@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.example.Quick_fix.Entity.ProviderAddressEntity;
 import com.example.Quick_fix.Entity.ProviderAuthEntity;
@@ -53,6 +54,7 @@ public class ProviderService {
 	private final com.example.Quick_fix.commons.Common commons;
 
 	@Transactional
+	@PreAuthorize("@accessControl.isProvider(authentication, #providerUniqueId)")
 	public ProviderServiceHistoryReponseModel addProviderService(String providerUniqueId, ProviderServiceHistoryRequestModel request) {
 		ProviderEntity provider = providerRepository.findByUniqueId(providerUniqueId)
 				.orElseThrow(() -> new RuntimeException("Provider not found"));
@@ -87,6 +89,7 @@ public class ProviderService {
 	}
 
 	@Transactional
+	@PreAuthorize("@accessControl.isProvider(authentication, #providerUniqueId)")
 	public ProviderAddressReponseModel savePrimaryAddress(String providerUniqueId, ProviderAddressRequestModel request) {
 		if (request.getLatitude() == null || request.getLongitude() == null) {
 			throw new IllegalArgumentException("Latitude and longitude are required for nearby provider matching");
@@ -128,6 +131,7 @@ public class ProviderService {
 	}
 
 	@Transactional
+	@PreAuthorize("hasRole('ADMIN')")
 	public String createProvider(ProviderRequestModel request) {
 
 		ProviderEntity providerEntity = new ProviderEntity();
@@ -337,6 +341,7 @@ public class ProviderService {
 	}
 
 	@Transactional
+	@PreAuthorize("@accessControl.isProvider(authentication, #uniqueId)")
 	public ProviderResponseModel updateAvailability(String uniqueId, String status) {
 		ProviderEntity provider = providerRepository.findByUniqueId(uniqueId)
 				.orElseThrow(() -> new RuntimeException("Provider not found"));
@@ -345,6 +350,7 @@ public class ProviderService {
 	}
 
 	@Transactional
+	@PreAuthorize("@accessControl.isProviderId(authentication, #id)")
 	public ProviderResponseModel updateAvailability(Integer id, String status) {
 		ProviderEntity provider = providerRepository.findById(id)
 				.orElseThrow(() -> new RuntimeException("Provider not found"));
@@ -364,6 +370,7 @@ public class ProviderService {
 	}
 
 	@Transactional
+	@PreAuthorize("@accessControl.isProvider(authentication, #uniqueId)")
 	public List<com.example.Quick_fix.ResponseModel.ProviderAvailabilityResponseModel> saveProviderAvailability(
 			String uniqueId, List<com.example.Quick_fix.requestModel.ProviderAvailabilityRequestModel> requests) {
 		ProviderEntity provider = providerRepository.findByUniqueId(uniqueId)
@@ -395,6 +402,7 @@ public class ProviderService {
 	}
 
 	@Transactional
+	@PreAuthorize("hasRole('ADMIN')")
 	public void updateDocumentStatus(Long documentId, String status) {
 		ProviderDocumentEntity doc = providerDocumentRepository.findById(documentId)
 				.orElseThrow(() -> new RuntimeException("Document not found"));
@@ -403,6 +411,7 @@ public class ProviderService {
 	}
 
 	@Transactional
+	@PreAuthorize("@accessControl.isProviderId(authentication, #id)")
 	public ProviderResponseModel updateProvider(Integer id, ProviderRequestModel request) {
 
 		ProviderEntity providerEntity = providerRepository.findById(id)
@@ -542,6 +551,7 @@ public class ProviderService {
 	}
 
 	@Transactional
+	@PreAuthorize("hasRole('ADMIN')")
 	public String deleteProvider(Integer id) {
 
 		ProviderEntity providerEntity = providerRepository.findById(id)

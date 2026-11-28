@@ -17,7 +17,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private final TrackingChannelInterceptor trackingChannelInterceptor;
 
-    @Value("${app.websocket.allowed-origins:http://localhost:3000,http://localhost:5173}")
+    @Value("${app.websocket.allowed-origins:http://localhost:3000,http://localhost:5173,https://*.catalystserverless.com}")
     private String allowedOrigins;
 
     @Override
@@ -29,8 +29,12 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
+        String patterns = (allowedOrigins != null && !allowedOrigins.trim().isEmpty()
+                && !allowedOrigins.startsWith("${"))
+                        ? allowedOrigins
+                        : "http://localhost:3000,http://localhost:5173,https://quickfix-front-end.vercel.app";
         registry.addEndpoint("/ws")
-                .setAllowedOriginPatterns(allowedOrigins.split("\\s*,\\s*"));
+                .setAllowedOrigins(patterns.split("\\s*,\\s*"));
     }
 
     @Override
