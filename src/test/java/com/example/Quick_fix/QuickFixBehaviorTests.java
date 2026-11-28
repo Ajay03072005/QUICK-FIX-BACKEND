@@ -41,6 +41,7 @@ import com.example.Quick_fix.commons.Common;
 import com.example.Quick_fix.config.JwtTokenProvider;
 import com.example.Quick_fix.repository.AdminAuditLogRepository;
 import com.example.Quick_fix.repository.BookingAddressRepository;
+import com.example.Quick_fix.repository.BookingPricingDetailRepository;
 import com.example.Quick_fix.repository.BookingRepository;
 import com.example.Quick_fix.repository.CommissionRuleRepository;
 import com.example.Quick_fix.repository.CustomerAddressRepository;
@@ -79,6 +80,7 @@ class QuickFixBehaviorTests {
     @Mock private ProviderAddressRepository providerAddressRepository;
     @Mock private ProviderServiceHistoryRepository providerServiceHistoryRepository;
     @Mock private BookingAddressRepository bookingAddressRepository;
+    @Mock private BookingPricingDetailRepository bookingPricingDetailRepository;
     @Mock private CustomerAuthRepository customerAuthRepository;
     @Mock private ProviderAuthRepository providerAuthRepository;
     @Mock private PasswordEncoder passwordEncoder;
