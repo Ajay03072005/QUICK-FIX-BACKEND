@@ -294,6 +294,10 @@ public class ProviderService {
 		if (providerAuthRepository.existsByEmail(request.getEmail())) {
 			throw new RuntimeException("Email already registered");
 		}
+		if (request.getPhoneNumber() != null && !request.getPhoneNumber().trim().isEmpty()
+				&& providerRepository.existsByPhoneNumber(request.getPhoneNumber().trim())) {
+			throw new RuntimeException("Phone number already registered");
+		}
 
 		ProviderEntity provider = new ProviderEntity();
 		provider.setName(request.getName());

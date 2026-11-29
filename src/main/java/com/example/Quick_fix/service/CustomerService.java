@@ -112,6 +112,10 @@ public class CustomerService {
 		if (customerAuthRepository.existsByEmail(request.getEmail())) {
 			throw new RuntimeException("Email already registered");
 		}
+		if (request.getPhoneNumber() != null && !request.getPhoneNumber().trim().isEmpty()
+				&& customerRepository.existsByPhoneNumber(request.getPhoneNumber().trim())) {
+			throw new RuntimeException("Phone number already registered");
+		}
 		CustomerEntity customer = new CustomerEntity();
 		customer.setStatus(CustomerStatus.ACTIVE);
 		customer.setFirstName(request.getFirstName());

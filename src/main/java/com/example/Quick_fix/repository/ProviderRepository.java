@@ -13,4 +13,6 @@ public interface ProviderRepository extends JpaRepository<ProviderEntity, Intege
 	Optional<ProviderEntity> findByUniqueId(String uniqueId);
 
 	boolean existsByUniqueId(String uniqueId);
+
+	boolean existsByPhoneNumber(String phoneNumber);
 }

@@ -16,5 +16,5 @@ public interface CustomerRepository
 
 	boolean existsByuniqueId(String customerUniqueId);
 
-
+	boolean existsByPhoneNumber(String phoneNumber);
 }
