@@ -1,0 +1,6 @@
+{
+  "command": "java -jar Quick-fix-0.0.1-SNAPSHOT.jar",
+  "stack": "java17",
+  "platform": "javase",
+  "memory": 512
+}

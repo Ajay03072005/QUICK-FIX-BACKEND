@@ -1,11 +1,13 @@
 package com.example.Quick_fix.ResponseModel;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Data;
 
 @Data
-public class ServiceGuidanceResponseModel {
+public class ServiceGuidanceResponseModel implements Serializable {
+    private static final long serialVersionUID = 1L;
     private Long id;
     private Integer serviceId;
     private String serviceUniqueId;

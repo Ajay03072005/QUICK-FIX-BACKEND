@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +33,7 @@ public class DynamicPricingService {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Transactional(readOnly = true)
+    @Cacheable(value = "service-pricing", key = "#serviceUniqueId")
     public ServicePricingConfigResponseModel getPricingConfig(String serviceUniqueId) {
         ServiceEntity service = getServiceByUniqueIdOrId(serviceUniqueId);
 

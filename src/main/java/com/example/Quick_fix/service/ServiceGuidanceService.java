@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +17,7 @@ import com.example.Quick_fix.Entity.ServiceGuidanceEntity;
 import com.example.Quick_fix.Entity.ServiceGuidanceItemEntity;
 import com.example.Quick_fix.ResponseModel.ServiceGuidanceItemResponseModel;
 import com.example.Quick_fix.ResponseModel.ServiceGuidanceResponseModel;
+import com.example.Quick_fix.cache.CacheInvalidationService;
 import com.example.Quick_fix.repository.ProviderRepository;
 import com.example.Quick_fix.repository.ProviderServiceApplicationRepository;
 import com.example.Quick_fix.repository.ServiceGuidanceItemRepository;
@@ -35,26 +37,38 @@ public class ServiceGuidanceService {
     private final ServiceRepository serviceRepository;
     private final ProviderRepository providerRepository;
     private final ProviderServiceApplicationRepository applicationRepository;
+    private final CacheInvalidationService cacheInvalidationService;
 
     @Transactional(readOnly = true)
-    public ServiceGuidanceResponseModel getGuidanceByServiceUniqueId(String serviceUniqueId, String providerUniqueId) {
+    @Cacheable(value = "service-guidance", key = "#serviceUniqueId")
+    public ServiceGuidanceResponseModel getBaseGuidance(String serviceUniqueId) {
         ServiceEntity service = serviceRepository.findByUniqueId(serviceUniqueId)
                 .orElseThrow(() -> new RuntimeException("Service not found with ID: " + serviceUniqueId));
 
         ServiceGuidanceEntity guidance = guidanceRepository.findByService_UniqueIdAndActiveTrue(serviceUniqueId)
                 .orElseGet(() -> buildDefaultGuidance(service));
 
-        ServiceGuidanceResponseModel response = mapToResponseModel(guidance, service);
+        return mapToResponseModel(guidance, service);
+    }
+
+    @Transactional(readOnly = true)
+    public ServiceGuidanceResponseModel getGuidanceByServiceUniqueId(String serviceUniqueId, String providerUniqueId) {
+        ServiceGuidanceResponseModel base = getBaseGuidance(serviceUniqueId);
+
+        if (providerUniqueId == null || providerUniqueId.isBlank()) {
+            return base;
+        }
+
+        // Defensive copy to prevent modifying cached instance
+        ServiceGuidanceResponseModel response = copyGuidance(base);
 
         // Check provider application status if provider is specified
-        if (providerUniqueId != null && !providerUniqueId.isBlank()) {
-            Optional<ProviderServiceApplicationEntity> appOpt = applicationRepository
-                    .findByProvider_UniqueIdAndService_UniqueId(providerUniqueId, serviceUniqueId);
-            if (appOpt.isPresent()) {
-                ProviderServiceApplicationEntity app = appOpt.get();
-                response.setCurrentApplicationStatus(app.getStatus());
-                response.setCurrentRejectionReason(app.getRejectionReason());
-            }
+        Optional<ProviderServiceApplicationEntity> appOpt = applicationRepository
+                .findByProvider_UniqueIdAndService_UniqueId(providerUniqueId, serviceUniqueId);
+        if (appOpt.isPresent()) {
+            ProviderServiceApplicationEntity app = appOpt.get();
+            response.setCurrentApplicationStatus(app.getStatus());
+            response.setCurrentRejectionReason(app.getRejectionReason());
         }
 
         return response;
@@ -159,7 +173,37 @@ public class ServiceGuidanceService {
         }
 
         guidance = guidanceRepository.save(guidance);
+        cacheInvalidationService.evict("service-guidance", request.getServiceUniqueId());
         return mapToResponseModel(guidance, service);
+    }
+
+    private ServiceGuidanceResponseModel copyGuidance(ServiceGuidanceResponseModel source) {
+        if (source == null) return null;
+        ServiceGuidanceResponseModel copy = new ServiceGuidanceResponseModel();
+        copy.setId(source.getId());
+        copy.setServiceId(source.getServiceId());
+        copy.setServiceUniqueId(source.getServiceUniqueId());
+        copy.setServiceName(source.getServiceName());
+        copy.setServiceType(source.getServiceType());
+        copy.setPricingModel(source.getPricingModel());
+        copy.setOverview(source.getOverview());
+        copy.setInclusions(source.getInclusions());
+        copy.setExclusions(source.getExclusions());
+        copy.setResponsibilities(source.getResponsibilities());
+        copy.setMinExperienceYears(source.getMinExperienceYears());
+        copy.setEstimatedDuration(source.getEstimatedDuration());
+        copy.setEstimatedEarningMin(source.getEstimatedEarningMin());
+        copy.setEstimatedEarningMax(source.getEstimatedEarningMax());
+        copy.setEarningBasis(source.getEarningBasis());
+        copy.setSafetyInstructions(source.getSafetyInstructions());
+        copy.setEligibilityCriteria(source.getEligibilityCriteria());
+        copy.setActive(source.getActive());
+        copy.setCurrentApplicationStatus(source.getCurrentApplicationStatus());
+        copy.setCurrentRejectionReason(source.getCurrentRejectionReason());
+        if (source.getSkills() != null) copy.setSkills(new ArrayList<>(source.getSkills()));
+        if (source.getTools() != null) copy.setTools(new ArrayList<>(source.getTools()));
+        if (source.getMaterials() != null) copy.setMaterials(new ArrayList<>(source.getMaterials()));
+        return copy;
     }
 
     private ServiceGuidanceResponseModel mapToResponseModel(ServiceGuidanceEntity guidance, ServiceEntity service) {

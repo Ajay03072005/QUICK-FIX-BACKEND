@@ -1,12 +1,14 @@
 package com.example.Quick_fix.ResponseModel;
 
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.List;
 
 import lombok.Data;
 
 @Data
-public class ServiceOptionGroupResponseModel {
+public class ServiceOptionGroupResponseModel implements Serializable {
+    private static final long serialVersionUID = 1L;
     private Long id;
     private String groupName;
     private String selectionType;

@@ -13,6 +13,7 @@ import com.example.Quick_fix.Entity.ProviderServiceApplicationEntity;
 import com.example.Quick_fix.Entity.ProviderServiceHistoryEntity;
 import com.example.Quick_fix.Entity.ServiceEntity;
 import com.example.Quick_fix.ResponseModel.ProviderServiceApplicationResponseModel;
+import com.example.Quick_fix.cache.CacheInvalidationService;
 import com.example.Quick_fix.commons.Common;
 import com.example.Quick_fix.repository.ProviderRepository;
 import com.example.Quick_fix.repository.ProviderServiceApplicationRepository;
@@ -32,6 +33,7 @@ public class ProviderServiceApplicationService {
     private final ServiceRepository serviceRepository;
     private final ProviderServiceHistoryRepository historyRepository;
     private final Common common;
+    private final CacheInvalidationService cacheInvalidationService;
 
     @Transactional
     @PreAuthorize("@accessControl.isProvider(authentication, #providerUniqueId)")
@@ -136,6 +138,9 @@ public class ProviderServiceApplicationService {
                 history.setUpdatedDate(LocalDateTime.now());
             }
             historyRepository.save(history);
+            if (app.getProvider() != null) {
+                cacheInvalidationService.evict("provider-services", app.getProvider().getUniqueId());
+            }
 
         } else if ("REJECTED".equalsIgnoreCase(targetStatus)) {
             app.setRejectionReason(reviewRequest.getRejectionReason() != null ? reviewRequest.getRejectionReason() : "Application criteria not met.");

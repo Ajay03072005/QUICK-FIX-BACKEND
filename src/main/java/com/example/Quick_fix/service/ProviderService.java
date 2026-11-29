@@ -32,10 +32,12 @@ import com.example.Quick_fix.requestModel.ProviderAddressRequestModel;
 import com.example.Quick_fix.requestModel.ProviderAuthRequestModel;
 import com.example.Quick_fix.requestModel.ProviderContactRequestModel;
 import com.example.Quick_fix.requestModel.ProviderDocumentRequestModel;
+import com.example.Quick_fix.cache.CacheInvalidationService;
 import com.example.Quick_fix.requestModel.ProviderRegisterRequestModel;
 import com.example.Quick_fix.requestModel.ProviderRequestModel;
 import com.example.Quick_fix.requestModel.ProviderServiceHistoryRequestModel;
 
+import org.springframework.cache.annotation.Cacheable;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
@@ -52,6 +54,7 @@ public class ProviderService {
 	private final PasswordEncoder passwordEncoder;
 	private final com.example.Quick_fix.config.JwtTokenProvider jwtTokenProvider;
 	private final com.example.Quick_fix.commons.Common commons;
+	private final CacheInvalidationService cacheInvalidationService;
 
 	@Transactional
 	@PreAuthorize("@accessControl.isProvider(authentication, #providerUniqueId)")
@@ -76,6 +79,8 @@ public class ProviderService {
 		history.setUniqueId(commons.generateUniqueId());
 		history = providerServiceHistoryRepository.save(history);
 
+		cacheInvalidationService.evict("provider-services", providerUniqueId);
+
 		ProviderServiceHistoryReponseModel response = new ProviderServiceHistoryReponseModel();
 		response.setService(history.getService());
 		response.setStartDate(history.getStartDate());
@@ -86,6 +91,24 @@ public class ProviderService {
 		response.setCreatedDate(history.getCreatedDate());
 		response.setUpdatedDate(history.getUpdatedDate());
 		return response;
+	}
+
+	@Cacheable(value = "provider-services", key = "#providerUniqueId")
+	public List<ProviderServiceHistoryReponseModel> getProviderServices(String providerUniqueId) {
+		return providerServiceHistoryRepository.findByProvider_UniqueId(providerUniqueId).stream()
+				.filter(history -> "ACTIVE".equalsIgnoreCase(history.getStatus()))
+				.map(history -> {
+					ProviderServiceHistoryReponseModel m = new ProviderServiceHistoryReponseModel();
+					m.setService(history.getService());
+					m.setStartDate(history.getStartDate());
+					m.setEndDate(history.getEndDate());
+					m.setStatus(history.getStatus());
+					m.setNotes(history.getNotes());
+					m.setUniqueId(history.getUniqueId());
+					m.setCreatedDate(history.getCreatedDate());
+					m.setUpdatedDate(history.getUpdatedDate());
+					return m;
+				}).toList();
 	}
 
 	@Transactional
