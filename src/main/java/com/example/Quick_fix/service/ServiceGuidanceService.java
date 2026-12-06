@@ -162,10 +162,14 @@ public class ServiceGuidanceService {
 
         if (request.getItems() != null) {
             for (ServiceGuidanceItemRequestModel itemReq : request.getItems()) {
+                if (itemReq == null || itemReq.getItemType() == null || itemReq.getItemType().isBlank()
+                        || itemReq.getName() == null || itemReq.getName().isBlank()) {
+                    throw new IllegalArgumentException("Guidance item type and name are required");
+                }
                 ServiceGuidanceItemEntity item = new ServiceGuidanceItemEntity();
                 item.setGuidance(guidance);
-                item.setItemType(itemReq.getItemType());
-                item.setName(itemReq.getName());
+                item.setItemType(itemReq.getItemType().trim());
+                item.setName(itemReq.getName().trim());
                 item.setMandatory(itemReq.getMandatory() != null ? itemReq.getMandatory() : true);
                 item.setNotes(itemReq.getNotes());
                 guidance.getItems().add(item);

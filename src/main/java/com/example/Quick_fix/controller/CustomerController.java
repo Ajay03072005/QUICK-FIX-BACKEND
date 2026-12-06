@@ -23,6 +23,7 @@ import com.example.Quick_fix.ResponseModel.CustomerContactResponseModel;
 import com.example.Quick_fix.ResponseModel.CustomerResponseModel;
 import com.example.Quick_fix.service.CustomerService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -37,7 +38,7 @@ public class CustomerController {
 	// =========================
 
 	@PostMapping
-	public ResponseEntity<CustomerResponseModel> createCustomer(@RequestBody CustomerRequestModel request) {
+	public ResponseEntity<CustomerResponseModel> createCustomer(@Valid @RequestBody CustomerRequestModel request) {
 
 		return ResponseEntity.ok(customerService.createCustomer(request));
 	}
@@ -68,13 +69,13 @@ public class CustomerController {
 	// =========================
 
 	@PostMapping("/auth/register")
-	public ResponseEntity<String> register(@RequestBody CustomerRegisterRequestModel request) {
+	public ResponseEntity<String> register(@Valid @RequestBody CustomerRegisterRequestModel request) {
 
 		return ResponseEntity.ok(customerService.register(request));
 	}
 
 	@PostMapping("/auth/login")
-	public ResponseEntity<CustomerAuthResponseModel> login(@RequestBody CustomerAuthRequestModel request) {
+	public ResponseEntity<CustomerAuthResponseModel> login(@Valid @RequestBody CustomerAuthRequestModel request) {
 
 		return ResponseEntity.ok(customerService.login(request));
 	}
@@ -85,7 +86,7 @@ public class CustomerController {
 
 	@PostMapping("/{customerUniqueId}/addresses")
 	public ResponseEntity<CustomerAddressResponseModel> addAddress(@PathVariable String customerUniqueId,
-			@RequestBody CustomerAddressRequestModel request) {
+			@Valid @RequestBody CustomerAddressRequestModel request) {
 
 		return ResponseEntity.ok(customerService.addAddress(customerUniqueId, request));
 	}
@@ -118,7 +119,7 @@ public class CustomerController {
 
 	@PostMapping("/{customerUniqueId}/contacts")
 	public ResponseEntity<CustomerContactResponseModel> addContact(@PathVariable String customerUniqueId,
-			@RequestBody CustomerContactRequestModel request) {
+			@Valid @RequestBody CustomerContactRequestModel request) {
 
 		return ResponseEntity.ok(customerService.addContact(customerUniqueId, request));
 	}

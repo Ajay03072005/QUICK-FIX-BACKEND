@@ -35,11 +35,14 @@ public class SupportService {
     @Transactional
     @PreAuthorize("@accessControl.canCreateSupportTicket(authentication, #customerUniqueId, #providerUniqueId, #bookingUniqueId)")
     public SupportTicketEntity createTicket(String subject, String category, String priority, String customerUniqueId, String providerUniqueId, String bookingUniqueId, String initialMessage) {
+        if (subject == null || subject.isBlank()) {
+            throw new IllegalArgumentException("Subject is required");
+        }
         SupportTicketEntity ticket = new SupportTicketEntity();
         ticket.setUniqueId(commons.generateUniqueId());
-        ticket.setSubject(subject);
-        ticket.setCategory(category != null ? category : "GENERAL");
-        ticket.setPriority(priority != null ? priority : "NORMAL");
+        ticket.setSubject(subject.trim());
+        ticket.setCategory(category != null && !category.isBlank() ? category : "GENERAL");
+        ticket.setPriority(priority != null && !priority.isBlank() ? priority : "NORMAL");
         ticket.setStatus("OPEN");
 
         if (customerUniqueId != null && !customerUniqueId.isBlank()) {
@@ -55,7 +58,10 @@ public class SupportService {
         ticket = supportTicketRepository.save(ticket);
 
         if (initialMessage != null && !initialMessage.isBlank()) {
-            addMessage(ticket.getUniqueId(), "Requester", "CUSTOMER", "PUBLIC", initialMessage);
+            String requesterRole = (providerUniqueId != null && !providerUniqueId.isBlank() && (customerUniqueId == null || customerUniqueId.isBlank()))
+                    ? "PROVIDER"
+                    : "CUSTOMER";
+            addMessage(ticket.getUniqueId(), "Requester", requesterRole, "PUBLIC", initialMessage);
         }
 
         return ticket;
@@ -76,14 +82,23 @@ public class SupportService {
 
     @Transactional
     public SupportTicketMessageEntity addMessage(String ticketUniqueId, String senderName, String senderRole, String visibility, String messageBody) {
+        if (senderName == null || senderName.isBlank()) {
+            throw new IllegalArgumentException("Sender name is required");
+        }
+        if (senderRole == null || senderRole.isBlank()) {
+            throw new IllegalArgumentException("Sender role is required");
+        }
+        if (messageBody == null || messageBody.isBlank()) {
+            throw new IllegalArgumentException("Message body is required");
+        }
         SupportTicketEntity ticket = getTicketByUniqueId(ticketUniqueId);
 
         SupportTicketMessageEntity msg = new SupportTicketMessageEntity();
         msg.setTicket(ticket);
-        msg.setSenderName(senderName);
-        msg.setSenderRole(senderRole);
-        msg.setVisibility(visibility != null ? visibility : "PUBLIC");
-        msg.setMessageBody(messageBody);
+        msg.setSenderName(senderName.trim());
+        msg.setSenderRole(senderRole.trim());
+        msg.setVisibility(visibility != null && !visibility.isBlank() ? visibility : "PUBLIC");
+        msg.setMessageBody(messageBody.trim());
 
         return messageRepository.save(msg);
     }

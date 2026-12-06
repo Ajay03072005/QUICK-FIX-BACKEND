@@ -19,6 +19,7 @@ import com.example.Quick_fix.requestModel.ServiceGuidanceRequestModel;
 import com.example.Quick_fix.service.ProviderServiceApplicationService;
 import com.example.Quick_fix.service.ServiceGuidanceService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -56,7 +57,7 @@ public class AdminServiceApplicationController {
 
     @PostMapping("/guidance")
     public ResponseEntity<ServiceGuidanceResponseModel> saveGuidance(
-            @RequestBody ServiceGuidanceRequestModel request) {
+            @Valid @RequestBody ServiceGuidanceRequestModel request) {
         return ResponseEntity.ok(guidanceService.saveOrUpdateGuidance(request));
     }
 }

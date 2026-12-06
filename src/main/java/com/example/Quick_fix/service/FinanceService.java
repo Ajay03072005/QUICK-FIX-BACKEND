@@ -1,6 +1,7 @@
 package com.example.Quick_fix.service;
 
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -118,8 +119,27 @@ public class FinanceService {
     @Transactional
     @PreAuthorize("@accessControl.isProvider(authentication, #providerUniqueId)")
     public PayoutEntity createPayout(String providerUniqueId, Double amount) {
+        if (amount == null || !Double.isFinite(amount) || amount <= 0) {
+            throw new IllegalArgumentException("Payout amount must be a positive finite number");
+        }
+
         ProviderEntity provider = providerRepository.findByUniqueId(providerUniqueId)
                 .orElseThrow(() -> new RuntimeException("Provider not found"));
+
+        BigDecimal availableBalance = ledgerEntryRepository.findByProvider_UniqueId(providerUniqueId).stream()
+                .filter(entry -> ("PROVIDER_EARNING".equalsIgnoreCase(entry.getEntryType())
+                        && "CREDIT".equalsIgnoreCase(entry.getDirection()))
+                        || ("PAYOUT".equalsIgnoreCase(entry.getEntryType())
+                                && "DEBIT".equalsIgnoreCase(entry.getDirection())))
+                .map(entry -> {
+                    BigDecimal value = BigDecimal.valueOf(entry.getAmount());
+                    return "PAYOUT".equalsIgnoreCase(entry.getEntryType()) ? value.negate() : value;
+                })
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (BigDecimal.valueOf(amount).compareTo(availableBalance) > 0) {
+            throw new IllegalArgumentException("Payout amount exceeds the available balance of "
+                    + availableBalance.max(BigDecimal.ZERO));
+        }
 
         PayoutEntity payout = new PayoutEntity();
         payout.setUniqueId(commons.generateUniqueId());

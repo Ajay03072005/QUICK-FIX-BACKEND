@@ -18,11 +18,15 @@ public class AdminService {
 
     @Transactional
     public AdminAuditLogEntity logAction(String actor, String action, String targetType, String targetId, String reason) {
+        if (action == null || action.isBlank() || targetType == null || targetType.isBlank()
+                || targetId == null || targetId.isBlank()) {
+            throw new IllegalArgumentException("action, targetType, and targetId are required");
+        }
         AdminAuditLogEntity log = new AdminAuditLogEntity();
-        log.setActor(actor != null ? actor : "ADMIN");
-        log.setAction(action);
-        log.setTargetType(targetType);
-        log.setTargetId(targetId);
+        log.setActor(actor != null && !actor.isBlank() ? actor.trim() : "ADMIN");
+        log.setAction(action.trim());
+        log.setTargetType(targetType.trim());
+        log.setTargetId(targetId.trim());
         log.setReason(reason);
         return auditLogRepository.save(log);
     }

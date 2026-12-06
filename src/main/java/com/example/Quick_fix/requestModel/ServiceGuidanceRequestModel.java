@@ -1,10 +1,12 @@
 package com.example.Quick_fix.requestModel;
 
 import java.util.List;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 @Data
 public class ServiceGuidanceRequestModel {
+    @NotBlank(message = "Service unique ID is required")
     private String serviceUniqueId;
     private String overview;
     private String inclusions;

@@ -11,8 +11,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.Quick_fix.Entity.LedgerEntryEntity;
-import com.example.Quick_fix.Entity.PayoutEntity;
 import com.example.Quick_fix.Entity.ProviderEarningEntity;
+import com.example.Quick_fix.ResponseModel.PayoutResponseModel;
 import com.example.Quick_fix.service.FinanceService;
 
 import lombok.RequiredArgsConstructor;
@@ -40,12 +40,13 @@ public class FinanceController {
     }
 
     @PostMapping("/provider/{providerUniqueId}/payouts")
-    public ResponseEntity<PayoutEntity> createPayout(@PathVariable String providerUniqueId, @RequestParam Double amount) {
-        return ResponseEntity.ok(financeService.createPayout(providerUniqueId, amount));
+    public ResponseEntity<PayoutResponseModel> createPayout(@PathVariable String providerUniqueId, @RequestParam Double amount) {
+        return ResponseEntity.ok(PayoutResponseModel.from(financeService.createPayout(providerUniqueId, amount)));
     }
 
     @GetMapping("/provider/{providerUniqueId}/payouts")
-    public ResponseEntity<List<PayoutEntity>> getProviderPayouts(@PathVariable String providerUniqueId) {
-        return ResponseEntity.ok(financeService.getProviderPayouts(providerUniqueId));
+    public ResponseEntity<List<PayoutResponseModel>> getProviderPayouts(@PathVariable String providerUniqueId) {
+        return ResponseEntity.ok(financeService.getProviderPayouts(providerUniqueId).stream()
+                .map(PayoutResponseModel::from).toList());
     }
 }

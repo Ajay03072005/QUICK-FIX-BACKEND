@@ -85,6 +85,10 @@ public class BookingService {
 				throw new RuntimeException("Address does not belong to this customer");
 			}
 
+			if (!isValidCoordinate(customerAddress.getLatitude(), customerAddress.getLongitude())) {
+				throw new IllegalArgumentException("Customer address must have valid latitude and longitude coordinates");
+			}
+
 			bookingAddress = new BookingAddressEntity();
 
 			bookingAddress.setUniqueId(generateUniqueId());
@@ -102,26 +106,35 @@ public class BookingService {
 
 		// New address for this booking
 		else if (request.getAddress() != null) {
+			var addr = request.getAddress();
+			if (isBlank(addr.getAddressLine1()) || isBlank(addr.getCity())
+					|| isBlank(addr.getState()) || isBlank(addr.getCountry())
+					|| isBlank(addr.getPostalCode())) {
+				throw new IllegalArgumentException("Address line 1, city, state, country, and postalCode are required");
+			}
+			if (!isValidCoordinate(addr.getLatitude(), addr.getLongitude())) {
+				throw new IllegalArgumentException("Valid latitude and longitude coordinates are required for booking address");
+			}
 
 			bookingAddress = new BookingAddressEntity();
 
 			bookingAddress.setUniqueId(generateUniqueId());
 
-			bookingAddress.setAddressLine1(request.getAddress().getAddressLine1());
+			bookingAddress.setAddressLine1(addr.getAddressLine1().trim());
 
-			bookingAddress.setAddressLine2(request.getAddress().getAddressLine2());
+			bookingAddress.setAddressLine2(addr.getAddressLine2());
 
-			bookingAddress.setCity(request.getAddress().getCity());
+			bookingAddress.setCity(addr.getCity().trim());
 
-			bookingAddress.setState(request.getAddress().getState());
+			bookingAddress.setState(addr.getState().trim());
 
-			bookingAddress.setCountry(request.getAddress().getCountry());
+			bookingAddress.setCountry(addr.getCountry().trim());
 
-			bookingAddress.setPostalCode(request.getAddress().getPostalCode());
+			bookingAddress.setPostalCode(addr.getPostalCode().trim());
 
-			bookingAddress.setLatitude(request.getAddress().getLatitude());
+			bookingAddress.setLatitude(addr.getLatitude());
 
-			bookingAddress.setLongitude(request.getAddress().getLongitude());
+			bookingAddress.setLongitude(addr.getLongitude());
 
 		} else {
 
@@ -599,6 +612,10 @@ public class BookingService {
 		return Math.round(EARTH_RADIUS * c * 100.0) / 100.0;
 	}
 
+	private boolean isBlank(String value) {
+		return value == null || value.isBlank();
+	}
+
 	private boolean isValidCoordinate(Double latitude, Double longitude) {
 		return latitude != null && longitude != null
 				&& Double.isFinite(latitude) && Double.isFinite(longitude)
@@ -649,7 +666,9 @@ public class BookingService {
 
 		response.setServiceUniqueId(booking.getService().getUniqueId());
 		response.setServiceName(booking.getService().getServiceType());
-		response.setCustomerName(booking.getCustomer().getFirstName() + " " + booking.getCustomer().getLastName());
+		String firstName = booking.getCustomer().getFirstName() != null ? booking.getCustomer().getFirstName() : "";
+		String lastName = booking.getCustomer().getLastName() != null ? booking.getCustomer().getLastName() : "";
+		response.setCustomerName((firstName + " " + lastName).trim());
 
 		if (booking.getProvider() != null) {
 			response.setProviderUniqueId(booking.getProvider().getUniqueId());

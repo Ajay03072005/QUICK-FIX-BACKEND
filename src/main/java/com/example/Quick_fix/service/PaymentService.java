@@ -127,7 +127,9 @@ public class PaymentService {
 
 		// Prefill customer details
 		if (booking.getCustomer() != null) {
-			response.setCustomerName(booking.getCustomer().getFirstName() + " " + booking.getCustomer().getLastName());
+			String firstName = booking.getCustomer().getFirstName() != null ? booking.getCustomer().getFirstName() : "";
+			String lastName = booking.getCustomer().getLastName() != null ? booking.getCustomer().getLastName() : "";
+			response.setCustomerName((firstName + " " + lastName).trim());
 			
 			// Try to find customer email
 			Optional<CustomerAuthEntity> authOpt = customerAuthRepository.findByCustomer_UniqueId(booking.getCustomer().getUniqueId());
@@ -399,7 +401,11 @@ public class PaymentService {
 
 		ServiceBookingEntity booking = payment.getBooking();
 		if (booking != null) {
-			model.setCustomerName(booking.getCustomer().getFirstName() + " " + booking.getCustomer().getLastName());
+			if (booking.getCustomer() != null) {
+				String firstName = booking.getCustomer().getFirstName() != null ? booking.getCustomer().getFirstName() : "";
+				String lastName = booking.getCustomer().getLastName() != null ? booking.getCustomer().getLastName() : "";
+				model.setCustomerName((firstName + " " + lastName).trim());
+			}
 			model.setCustomerPhone(booking.getRecipientPhone());
 			if (booking.getProvider() != null) {
 				model.setProviderName(booking.getProvider().getName());

@@ -50,12 +50,19 @@ public class CustomerService {
 
 	@PreAuthorize("hasRole('ADMIN')")
 	public CustomerResponseModel createCustomer(CustomerRequestModel request) {
+		if (request == null || request.getFirstName() == null || request.getFirstName().trim().isEmpty()) {
+			throw new IllegalArgumentException("First name is required");
+		}
+		String phone = request.getPhoneNumber() != null ? request.getPhoneNumber().trim() : null;
+		if (phone != null && !phone.isEmpty() && customerRepository.existsByPhoneNumber(phone)) {
+			throw new RuntimeException("Phone number already registered");
+		}
 
 		CustomerEntity customer = new CustomerEntity();
 
-		customer.setFirstName(request.getFirstName());
+		customer.setFirstName(request.getFirstName().trim());
 		customer.setLastName(request.getLastName());
-		customer.setPhoneNumber(request.getPhoneNumber());
+		customer.setPhoneNumber(phone);
 		customer.setProfileImage(request.getProfileImage());
 		customer.setGender(request.getGender());
 		customer.setDateOfBirth(request.getDateOfBirth());
@@ -108,18 +115,19 @@ public class CustomerService {
 	// =========================================================
 
 	public String register(CustomerRegisterRequestModel request) {
+		String email = request.getEmail() != null ? request.getEmail().trim() : "";
+		String phone = request.getPhoneNumber() != null ? request.getPhoneNumber().trim() : "";
 
-		if (customerAuthRepository.existsByEmail(request.getEmail())) {
+		if (customerAuthRepository.existsByEmail(email)) {
 			throw new RuntimeException("Email already registered");
 		}
-		if (request.getPhoneNumber() != null && !request.getPhoneNumber().trim().isEmpty()
-				&& customerRepository.existsByPhoneNumber(request.getPhoneNumber().trim())) {
+		if (!phone.isEmpty() && customerRepository.existsByPhoneNumber(phone)) {
 			throw new RuntimeException("Phone number already registered");
 		}
 		CustomerEntity customer = new CustomerEntity();
 		customer.setStatus(CustomerStatus.ACTIVE);
-		customer.setFirstName(request.getFirstName());
-		customer.setPhoneNumber(request.getPhoneNumber());
+		customer.setFirstName(request.getFirstName().trim());
+		customer.setPhoneNumber(phone);
 		customer.setDateOfBirth(request.getDateOfBirth());
 		customer.setGender(request.getGender());
 		customer.setLastName(request.getLastName());
@@ -127,7 +135,7 @@ public class CustomerService {
 		customer = customerRepository.save(customer);
 		CustomerAuthEntity auth = new CustomerAuthEntity();
 		auth.setCustomer(customer);
-		auth.setEmail(request.getEmail());
+		auth.setEmail(email);
 		auth.setPassword(passwordEncoder.encode(request.getPassword()));
 		auth.setEmailVerified(false);
 
@@ -137,7 +145,8 @@ public class CustomerService {
 	}
 
 	public CustomerAuthResponseModel login(CustomerAuthRequestModel request) {
-		CustomerAuthEntity auth = customerAuthRepository.findByEmail(request.getEmail())
+		String email = request.getEmail() != null ? request.getEmail().trim() : "";
+		CustomerAuthEntity auth = customerAuthRepository.findByEmail(email)
 				.orElseThrow(() -> new RuntimeException("Invalid email or password"));
 		if (!passwordEncoder.matches(request.getPassword(), auth.getPassword())) {
 			throw new RuntimeException("Invalid email or password");

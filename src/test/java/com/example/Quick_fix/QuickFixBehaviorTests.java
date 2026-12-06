@@ -259,8 +259,13 @@ class QuickFixBehaviorTests {
     @Test
     void createPayout_shouldDeductEarningsAndCreatePayoutRecord() {
         ProviderEntity provider = createDummyProvider();
+        LedgerEntryEntity availableEarning = new LedgerEntryEntity();
+        availableEarning.setEntryType("PROVIDER_EARNING");
+        availableEarning.setDirection("CREDIT");
+        availableEarning.setAmount(200.0);
 
         when(providerRepository.findByUniqueId("PRO-1")).thenReturn(Optional.of(provider));
+        when(ledgerEntryRepository.findByProvider_UniqueId("PRO-1")).thenReturn(java.util.List.of(availableEarning));
         when(payoutRepository.save(any(PayoutEntity.class))).thenAnswer(i -> i.getArgument(0));
 
         PayoutEntity payout = financeServiceInjectable.createPayout("PRO-1", 150.0);
@@ -268,6 +273,18 @@ class QuickFixBehaviorTests {
         assertEquals("PRO-1", payout.getProvider().getUniqueId());
         assertEquals(150.0, payout.getAmount());
         assertEquals("PAID", payout.getStatus());
+        verify(ledgerEntryRepository).save(any(LedgerEntryEntity.class));
+    }
+
+    @Test
+    void createPayout_shouldRejectNonPositiveOrUnfundedAmounts() {
+        ProviderEntity provider = createDummyProvider();
+        when(providerRepository.findByUniqueId("PRO-1")).thenReturn(Optional.of(provider));
+
+        assertThrows(IllegalArgumentException.class, () -> financeServiceInjectable.createPayout("PRO-1", 0.0));
+        assertThrows(IllegalArgumentException.class, () -> financeServiceInjectable.createPayout("PRO-1", -1.0));
+        assertThrows(IllegalArgumentException.class, () -> financeServiceInjectable.createPayout("PRO-1", 1.0));
+        org.mockito.Mockito.verifyNoInteractions(payoutRepository);
     }
 
     // --- TEST CASE 7: Support Ticket Lifecycle ---

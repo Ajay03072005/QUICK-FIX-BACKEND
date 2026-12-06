@@ -156,12 +156,20 @@ public class ProviderService {
 	@Transactional
 	@PreAuthorize("hasRole('ADMIN')")
 	public String createProvider(ProviderRequestModel request) {
+		if (request == null || request.getName() == null || request.getName().trim().isEmpty()) {
+			throw new IllegalArgumentException("Provider name is required");
+		}
+		String phone = request.getPhoneNumber() != null ? request.getPhoneNumber().trim() : null;
+		if (phone != null && !phone.isEmpty() && providerRepository.existsByPhoneNumber(phone)) {
+			throw new RuntimeException("Phone number already registered");
+		}
 
 		ProviderEntity providerEntity = new ProviderEntity();
-		providerEntity.setName(request.getName());
-		providerEntity.setPhoneNumber(request.getPhoneNumber());
-		providerEntity.setEmail(request.getEmail());
+		providerEntity.setName(request.getName().trim());
+		providerEntity.setPhoneNumber(phone);
+		providerEntity.setEmail(request.getEmail() != null ? request.getEmail().trim() : null);
 		providerEntity.setUniqueId(commons.generateUniqueId());
+		providerEntity.setAvailabilityStatus("AVAILABLE_NOW");
 
 		List<ProviderAddressEntity> addressEntities = new ArrayList<>();
 
@@ -171,6 +179,7 @@ public class ProviderService {
 
 				ProviderAddressEntity addressEntity = new ProviderAddressEntity();
 
+				addressEntity.setUniqueId(commons.generateUniqueId());
 				addressEntity.setAddressType(addressRequest.getAddressType());
 
 				addressEntity.setAddressLine1(addressRequest.getAddressLine1());
@@ -186,6 +195,8 @@ public class ProviderService {
 				addressEntity.setPostalCode(addressRequest.getPostalCode());
 
 				addressEntity.setPrimary(addressRequest.getPrimary());
+				addressEntity.setLatitude(addressRequest.getLatitude());
+				addressEntity.setLongitude(addressRequest.getLongitude());
 
 				// CHILD → PARENT
 				addressEntity.setProvider(providerEntity);
@@ -194,7 +205,10 @@ public class ProviderService {
 			}
 		}
 
-		providerEntity.setAddresses(addressEntities);
+		if (request.getAddresses() != null) {
+			replaceManagedCollection(providerEntity.getAddresses(), addressEntities,
+					providerEntity::setAddresses);
+		}
 		List<ProviderContactEntity> contactEntities = new ArrayList<>();
 
 		if (request.getContacts() != null) {
@@ -203,6 +217,7 @@ public class ProviderService {
 
 				ProviderContactEntity contactEntity = new ProviderContactEntity();
 
+				contactEntity.setUniqueId(commons.generateUniqueId());
 				contactEntity.setFirstName(contactRequest.getFirstName());
 
 				contactEntity.setLastName(contactRequest.getLastName());
@@ -220,29 +235,36 @@ public class ProviderService {
 			}
 		}
 
-		providerEntity.setContacts(contactEntities);
+		if (request.getContacts() != null) {
+			replaceManagedCollection(providerEntity.getContacts(), contactEntities,
+					providerEntity::setContacts);
+		}
 
 		List<ProviderServiceHistoryEntity> serviceEntities = new ArrayList<>();
 
 		if (request.getProviderServices() != null) {
-
+			LocalDateTime now = LocalDateTime.now();
 			for (ProviderServiceHistoryRequestModel serviceRequest : request.getProviderServices()) {
+				if (serviceRequest.getService() == null || serviceRequest.getService().isBlank()) {
+					throw new IllegalArgumentException("Service name is required for provider service entry");
+				}
 
 				ProviderServiceHistoryEntity serviceEntity = new ProviderServiceHistoryEntity();
 
-				serviceEntity.setService(serviceRequest.getService());
+				serviceEntity.setUniqueId(commons.generateUniqueId());
+				serviceEntity.setService(serviceRequest.getService().trim());
 
-				serviceEntity.setStartDate(serviceRequest.getStartDate());
+				serviceEntity.setStartDate(serviceRequest.getStartDate() != null ? serviceRequest.getStartDate() : java.time.LocalDate.now());
 
 				serviceEntity.setEndDate(serviceRequest.getEndDate());
 
-				serviceEntity.setStatus(serviceRequest.getStatus());
+				serviceEntity.setStatus(serviceRequest.getStatus() != null && !serviceRequest.getStatus().isBlank() ? serviceRequest.getStatus() : "ACTIVE");
 
 				serviceEntity.setNotes(serviceRequest.getNotes());
 
-				serviceEntity.setCreatedDate(serviceRequest.getCreatedDate());
+				serviceEntity.setCreatedDate(serviceRequest.getCreatedDate() != null ? serviceRequest.getCreatedDate() : now);
 
-				serviceEntity.setUpdatedDate(serviceRequest.getUpdatedDate());
+				serviceEntity.setUpdatedDate(serviceRequest.getUpdatedDate() != null ? serviceRequest.getUpdatedDate() : now);
 
 				// CHILD → PARENT
 				serviceEntity.setProvider(providerEntity);
@@ -251,16 +273,23 @@ public class ProviderService {
 			}
 		}
 
-		providerEntity.setProviderServices(serviceEntities);
+		if (request.getProviderServices() != null) {
+			replaceManagedCollection(providerEntity.getProviderServices(), serviceEntities,
+					providerEntity::setProviderServices);
+		}
 
 		List<ProviderDocumentEntity> documentEntities = new ArrayList<>();
 
 		if (request.getDocuments() != null) {
 
 			for (ProviderDocumentRequestModel documentRequest : request.getDocuments()) {
+				if (documentRequest.getDocumentType() == null) {
+					throw new IllegalArgumentException("Document type is required");
+				}
 
 				ProviderDocumentEntity documentEntity = new ProviderDocumentEntity();
 
+				documentEntity.setUniqueId(commons.generateUniqueId());
 				documentEntity.setDocumentType(documentRequest.getDocumentType());
 
 				documentEntity.setDocumentNumber(documentRequest.getDocumentNumber());
@@ -283,7 +312,10 @@ public class ProviderService {
 			}
 		}
 
-		providerEntity.setDocuments(documentEntities);
+		if (request.getDocuments() != null) {
+			replaceManagedCollection(providerEntity.getDocuments(), documentEntities,
+					providerEntity::setDocuments);
+		}
 
 		ProviderEntity savedProvider = providerRepository.save(providerEntity);
 		return "Created Sucessfully:";
@@ -291,25 +323,26 @@ public class ProviderService {
 
 	@Transactional
 	public ProviderAuthResponseModel registerProvider(ProviderRegisterRequestModel request) {
-		if (providerAuthRepository.existsByEmail(request.getEmail())) {
+		String email = request.getEmail() != null ? request.getEmail().trim() : "";
+		String phone = request.getPhoneNumber() != null ? request.getPhoneNumber().trim() : "";
+		if (providerAuthRepository.existsByEmail(email)) {
 			throw new RuntimeException("Email already registered");
 		}
-		if (request.getPhoneNumber() != null && !request.getPhoneNumber().trim().isEmpty()
-				&& providerRepository.existsByPhoneNumber(request.getPhoneNumber().trim())) {
+		if (!phone.isEmpty() && providerRepository.existsByPhoneNumber(phone)) {
 			throw new RuntimeException("Phone number already registered");
 		}
 
 		ProviderEntity provider = new ProviderEntity();
-		provider.setName(request.getName());
-		provider.setPhoneNumber(request.getPhoneNumber());
-		provider.setEmail(request.getEmail());
+		provider.setName(request.getName().trim());
+		provider.setPhoneNumber(phone);
+		provider.setEmail(email);
 		provider.setUniqueId(commons.generateUniqueId());
 		provider.setAvailabilityStatus("AVAILABLE_NOW");
 		provider = providerRepository.save(provider);
 
 		ProviderAuthEntity auth = new ProviderAuthEntity();
 		auth.setProvider(provider);
-		auth.setEmail(request.getEmail());
+		auth.setEmail(email);
 		auth.setPassword(passwordEncoder.encode(request.getPassword()));
 		auth.setLastLoginAt(LocalDateTime.now());
 		providerAuthRepository.save(auth);
@@ -322,7 +355,8 @@ public class ProviderService {
 
 	@Transactional
 	public ProviderAuthResponseModel loginProvider(ProviderAuthRequestModel request) {
-		ProviderAuthEntity auth = providerAuthRepository.findByEmail(request.getEmail())
+		String email = request.getEmail() != null ? request.getEmail().trim() : "";
+		ProviderAuthEntity auth = providerAuthRepository.findByEmail(email)
 				.orElseThrow(() -> new RuntimeException("Invalid email or password"));
 		if (!passwordEncoder.matches(request.getPassword(), auth.getPassword())) {
 			throw new RuntimeException("Invalid email or password");
@@ -409,6 +443,9 @@ public class ProviderService {
 		boolean hasWorkingDay = false;
 		if (requests != null) {
 			for (com.example.Quick_fix.requestModel.ProviderAvailabilityRequestModel req : requests) {
+				if (req == null || req.getWeekday() == null || req.getWeekday() < 0 || req.getWeekday() > 6) {
+					throw new IllegalArgumentException("Weekday must be provided and between 0 and 6");
+				}
 				com.example.Quick_fix.Entity.ProviderAvailabilityEntity entity = new com.example.Quick_fix.Entity.ProviderAvailabilityEntity();
 				entity.setProvider(provider);
 				entity.setWeekday(req.getWeekday());
@@ -478,7 +515,10 @@ public class ProviderService {
 			}
 		}
 
-		providerEntity.setAddresses(addressEntities);
+		if (request.getAddresses() != null) {
+			replaceManagedCollection(providerEntity.getAddresses(), addressEntities,
+					providerEntity::setAddresses);
+		}
 
 		List<ProviderContactEntity> contactEntities = new ArrayList<>();
 
@@ -504,7 +544,10 @@ public class ProviderService {
 			}
 		}
 
-		providerEntity.setContacts(contactEntities);
+		if (request.getContacts() != null) {
+			replaceManagedCollection(providerEntity.getContacts(), contactEntities,
+					providerEntity::setContacts);
+		}
 
 		List<ProviderServiceHistoryEntity> serviceEntities = new ArrayList<>();
 
@@ -534,7 +577,10 @@ public class ProviderService {
 			}
 		}
 
-		providerEntity.setProviderServices(serviceEntities);
+		if (request.getProviderServices() != null) {
+			replaceManagedCollection(providerEntity.getProviderServices(), serviceEntities,
+					providerEntity::setProviderServices);
+		}
 
 		// -----------------------------------------------------
 		// UPDATE DOCUMENTS
@@ -570,11 +616,24 @@ public class ProviderService {
 			}
 		}
 
-		providerEntity.setDocuments(documentEntities);
+		if (request.getDocuments() != null) {
+			replaceManagedCollection(providerEntity.getDocuments(), documentEntities,
+					providerEntity::setDocuments);
+		}
 
 		ProviderEntity updatedProvider = providerRepository.save(providerEntity);
 
 		return convertToResponse(updatedProvider);
+	}
+
+	private <T> void replaceManagedCollection(List<T> current, List<T> replacements,
+			java.util.function.Consumer<List<T>> setter) {
+		if (current == null) {
+			setter.accept(new ArrayList<>(replacements));
+			return;
+		}
+		current.clear();
+		current.addAll(replacements);
 	}
 
 	@Transactional

@@ -77,7 +77,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/bookings/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/reviews").hasAnyRole("CUSTOMER", "ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/reviews/customer/**").hasAnyRole("CUSTOMER", "ADMIN")
-                .requestMatchers(HttpMethod.POST, "/api/payments/orders", "/api/payments/verify").denyAll()
+                // The service methods enforce booking/payment ownership for these routes.
+                .requestMatchers(HttpMethod.POST, "/api/payments/orders", "/api/payments/verify").authenticated()
                 .requestMatchers("/api/payments/**", "/api/bookings/*/payment").authenticated()
                 .requestMatchers(HttpMethod.PUT, "/api/providers/**").hasAnyRole("PROVIDER", "ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/providers/**").hasAnyRole("PROVIDER", "ADMIN")

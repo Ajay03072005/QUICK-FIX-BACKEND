@@ -16,6 +16,7 @@ import com.example.Quick_fix.ResponseModel.ProviderServiceApplicationResponseMod
 import com.example.Quick_fix.requestModel.ProviderServiceApplicationRequestModel;
 import com.example.Quick_fix.service.ProviderServiceApplicationService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -28,7 +29,7 @@ public class ProviderServiceApplicationController {
     @PostMapping
     public ResponseEntity<ProviderServiceApplicationResponseModel> submitApplication(
             @RequestParam String providerUniqueId,
-            @RequestBody ProviderServiceApplicationRequestModel request) {
+            @Valid @RequestBody ProviderServiceApplicationRequestModel request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(applicationService.applyForService(providerUniqueId, request));
     }

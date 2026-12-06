@@ -23,9 +23,11 @@ import com.example.Quick_fix.requestModel.ProviderAuthRequestModel;
 import com.example.Quick_fix.requestModel.ProviderRegisterRequestModel;
 import com.example.Quick_fix.requestModel.ProviderRequestModel;
 import com.example.Quick_fix.requestModel.ProviderAddressRequestModel;
+import com.example.Quick_fix.requestModel.ProviderAvailabilityRequestModel;
 import com.example.Quick_fix.requestModel.ProviderServiceHistoryRequestModel;
 import com.example.Quick_fix.service.ProviderService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -36,18 +38,18 @@ public class ProviderController {
 	private final ProviderService providerService;
 
 	@PostMapping
-	public ResponseEntity<String> createProvider(@RequestBody ProviderRequestModel request) {
+	public ResponseEntity<String> createProvider(@Valid @RequestBody ProviderRequestModel request) {
 
 		return ResponseEntity.status(HttpStatus.CREATED).body(providerService.createProvider(request));
 	}
 
 	@PostMapping("/auth/register")
-	public ResponseEntity<ProviderAuthResponseModel> registerProvider(@RequestBody ProviderRegisterRequestModel request) {
+	public ResponseEntity<ProviderAuthResponseModel> registerProvider(@Valid @RequestBody ProviderRegisterRequestModel request) {
 		return ResponseEntity.status(HttpStatus.CREATED).body(providerService.registerProvider(request));
 	}
 
 	@PostMapping("/auth/login")
-	public ResponseEntity<ProviderAuthResponseModel> loginProvider(@RequestBody ProviderAuthRequestModel request) {
+	public ResponseEntity<ProviderAuthResponseModel> loginProvider(@Valid @RequestBody ProviderAuthRequestModel request) {
 		return ResponseEntity.ok(providerService.loginProvider(request));
 	}
 
@@ -72,7 +74,7 @@ public class ProviderController {
 
 	@PostMapping("/unique/{uniqueId}/services")
 	public ResponseEntity<ProviderServiceHistoryReponseModel> addProviderService(@PathVariable String uniqueId,
-			@RequestBody ProviderServiceHistoryRequestModel request) {
+			@Valid @RequestBody ProviderServiceHistoryRequestModel request) {
 		return ResponseEntity.ok(providerService.addProviderService(uniqueId, request));
 	}
 
@@ -102,7 +104,7 @@ public class ProviderController {
 	@PostMapping("/unique/{uniqueId}/schedule")
 	public ResponseEntity<List<com.example.Quick_fix.ResponseModel.ProviderAvailabilityResponseModel>> saveSchedule(
 			@PathVariable String uniqueId,
-			@RequestBody List<com.example.Quick_fix.requestModel.ProviderAvailabilityRequestModel> requests) {
+			@RequestBody List<@Valid ProviderAvailabilityRequestModel> requests) {
 		return ResponseEntity.ok(providerService.saveProviderAvailability(uniqueId, requests));
 	}
 

@@ -17,6 +17,8 @@ import com.example.Quick_fix.Entity.SupportTicketEntity;
 import com.example.Quick_fix.Entity.SupportTicketMessageEntity;
 import com.example.Quick_fix.service.SupportService;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 
@@ -28,7 +30,7 @@ public class SupportController {
     private final SupportService supportService;
 
     @PostMapping("/tickets")
-    public ResponseEntity<SupportTicketEntity> createTicket(@RequestBody CreateTicketRequest request) {
+    public ResponseEntity<SupportTicketEntity> createTicket(@Valid @RequestBody CreateTicketRequest request) {
         SupportTicketEntity ticket = supportService.createTicket(
                 request.getSubject(),
                 request.getCategory(),
@@ -59,7 +61,7 @@ public class SupportController {
     @PostMapping("/tickets/{uniqueId}/messages")
     public ResponseEntity<SupportTicketMessageEntity> addMessage(
             @PathVariable String uniqueId,
-            @RequestBody AddMessageRequest request) {
+            @Valid @RequestBody AddMessageRequest request) {
         return ResponseEntity.ok(supportService.addMessage(
                 uniqueId,
                 request.getSenderName(),
@@ -79,6 +81,7 @@ public class SupportController {
 
     @Data
     public static class CreateTicketRequest {
+        @NotBlank(message = "Subject is required")
         private String subject;
         private String category;
         private String priority;
@@ -90,9 +93,12 @@ public class SupportController {
 
     @Data
     public static class AddMessageRequest {
+        @NotBlank(message = "Sender name is required")
         private String senderName;
+        @NotBlank(message = "Sender role is required")
         private String senderRole;
         private String visibility;
+        @NotBlank(message = "Message body is required")
         private String messageBody;
     }
 }
