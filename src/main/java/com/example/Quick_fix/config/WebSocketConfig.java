@@ -1,9 +1,11 @@
 package com.example.Quick_fix.config;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
@@ -17,12 +19,24 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private final TrackingChannelInterceptor trackingChannelInterceptor;
 
-    @Value("${app.websocket.allowed-origins:http://localhost:3000,http://localhost:5173,https://*.catalystserverless.com}")
+    @Value("${app.websocket.allowed-origins:http://localhost:3000,http://localhost:5173,https://*.catalystserverless.com,https://quickfix-front-end.vercel.app}")
     private String allowedOrigins;
+
+    @Bean
+    public ThreadPoolTaskScheduler trackingBrokerTaskScheduler() {
+        ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
+        scheduler.setPoolSize(1);
+        scheduler.setThreadNamePrefix("qf-ws-heartbeat-");
+        scheduler.setDaemon(true);
+        scheduler.initialize();
+        return scheduler;
+    }
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
-        registry.enableSimpleBroker("/topic");
+        registry.enableSimpleBroker("/topic")
+                .setHeartbeatValue(new long[] { 10000, 10000 })
+                .setTaskScheduler(trackingBrokerTaskScheduler());
         registry.setApplicationDestinationPrefixes("/app");
         registry.setUserDestinationPrefix("/user");
     }
@@ -32,9 +46,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         String patterns = (allowedOrigins != null && !allowedOrigins.trim().isEmpty()
                 && !allowedOrigins.startsWith("${"))
                         ? allowedOrigins
-                        : "http://localhost:3000,http://localhost:5173,https://quickfix-front-end.vercel.app";
+                        : "http://localhost:3000,http://localhost:5173,https://*.catalystserverless.com,https://quickfix-front-end.vercel.app";
         registry.addEndpoint("/ws")
-                .setAllowedOrigins(patterns.split("\\s*,\\s*"));
+                .setAllowedOriginPatterns(patterns.split("\\s*,\\s*"));
     }
 
     @Override

@@ -133,4 +133,14 @@ public class BookingController {
 	public ResponseEntity<BookingResponseModel> markEnRoute(@PathVariable String bookingUniqueId) {
 		return ResponseEntity.ok(bookingService.markEnRoute(bookingUniqueId));
 	}
+
+	@PutMapping("/{bookingUniqueId}/nearby")
+	public ResponseEntity<BookingResponseModel> markNearby(@PathVariable String bookingUniqueId) {
+		return ResponseEntity.ok(bookingService.markNearby(bookingUniqueId));
+	}
+
+	@PutMapping("/{bookingUniqueId}/arrived")
+	public ResponseEntity<BookingResponseModel> markArrived(@PathVariable String bookingUniqueId) {
+		return ResponseEntity.ok(bookingService.markArrived(bookingUniqueId));
+	}
 }

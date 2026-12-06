@@ -1,12 +1,9 @@
 package com.example.Quick_fix.requestModel;
 
-import java.time.LocalDateTime;
-
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PastOrPresent;
 import lombok.Data;
 
 @Data
@@ -26,9 +23,10 @@ public class TrackingLocationMessageModel {
     private Double heading;
     @DecimalMin(value = "0.0")
     private Double speed;
-    @NotNull
-    @PastOrPresent
-    private LocalDateTime recordedAt;
+    @DecimalMin(value = "0.0")
+    private Double accuracy;
+    @NotBlank
+    private String recordedAt;
 
     public TrackingLocationRequestModel toLocationRequest() {
         TrackingLocationRequestModel request = new TrackingLocationRequestModel();
@@ -36,6 +34,7 @@ public class TrackingLocationMessageModel {
         request.setLongitude(longitude);
         request.setHeading(heading);
         request.setSpeed(speed);
+        request.setAccuracy(accuracy);
         request.setRecordedAt(recordedAt);
         return request;
     }

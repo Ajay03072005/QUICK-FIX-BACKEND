@@ -9,6 +9,7 @@ import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
+import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -26,8 +27,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class TrackingChannelInterceptor implements ChannelInterceptor {
 
-    private static final Pattern TRACKING_TOPIC =
+    private static final Pattern LEGACY_TRACKING_TOPIC =
             Pattern.compile("^/topic/bookings/([^/]+)/tracking$");
+    private static final Pattern UNIFIED_TRACKING_TOPIC =
+            Pattern.compile("^/topic/tracking/([^/]+)$");
 
     private final JwtTokenProvider tokenProvider;
     private final BookingRepository bookingRepository;
@@ -36,15 +39,20 @@ public class TrackingChannelInterceptor implements ChannelInterceptor {
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
-        StompHeaderAccessor accessor = StompHeaderAccessor.wrap(message);
+        StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
+        if (accessor == null) {
+            accessor = StompHeaderAccessor.wrap(message);
+        }
         if (StompCommand.CONNECT.equals(accessor.getCommand())) {
             authenticate(accessor);
         } else if (StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
             authorizeSubscription(accessor);
-        } else if (StompCommand.SEND.equals(accessor.getCommand())
-                && "/app/tracking/location".equals(accessor.getDestination())) {
-            if (accessor.getUser() == null) {
-                throw new SecurityException("Authentication is required");
+        } else if (StompCommand.SEND.equals(accessor.getCommand())) {
+            String destination = accessor.getDestination();
+            if (destination != null && destination.startsWith("/app/tracking/")) {
+                if (accessor.getUser() == null) {
+                    throw new SecurityException("Authentication is required");
+                }
             }
         }
         return message;
@@ -52,6 +60,9 @@ public class TrackingChannelInterceptor implements ChannelInterceptor {
 
     private void authenticate(StompHeaderAccessor accessor) {
         String header = accessor.getFirstNativeHeader("Authorization");
+        if (!StringUtils.hasText(header)) {
+            header = accessor.getFirstNativeHeader("authorization");
+        }
         if (!StringUtils.hasText(header) || !header.startsWith("Bearer ")) {
             throw new SecurityException("Bearer token is required");
         }
@@ -71,12 +82,21 @@ public class TrackingChannelInterceptor implements ChannelInterceptor {
     }
 
     private void authorizeSubscription(StompHeaderAccessor accessor) {
-        Matcher matcher = TRACKING_TOPIC.matcher(accessor.getDestination() == null ? "" : accessor.getDestination());
-        if (!matcher.matches() || accessor.getUser() == null) {
+        String destination = accessor.getDestination() == null ? "" : accessor.getDestination();
+        Matcher legacyMatcher = LEGACY_TRACKING_TOPIC.matcher(destination);
+        Matcher unifiedMatcher = UNIFIED_TRACKING_TOPIC.matcher(destination);
+        String bookingUniqueId = null;
+        if (legacyMatcher.matches()) {
+            bookingUniqueId = legacyMatcher.group(1);
+        } else if (unifiedMatcher.matches()) {
+            bookingUniqueId = unifiedMatcher.group(1);
+        }
+
+        if (bookingUniqueId == null || accessor.getUser() == null) {
             throw new SecurityException("Only authorized booking tracking subscriptions are allowed");
         }
 
-        ServiceBookingEntity booking = bookingRepository.findByUniqueId(matcher.group(1))
+        ServiceBookingEntity booking = bookingRepository.findByUniqueId(bookingUniqueId)
                 .orElseThrow(() -> new SecurityException("Booking not found"));
         String email = accessor.getUser().getName();
         boolean customerAccess = customerAuthRepository.findByEmail(email)

@@ -23,6 +23,18 @@ public class BookingResponseModel {
 
 	private String providerName;
 
+	private String providerPhone;
+
+	private Double providerRating;
+
+	private Integer providerCompletedJobs;
+
+	private Double providerLatitude;
+
+	private Double providerLongitude;
+
+	private boolean trackingActive;
+
 	private String customerName;
 
 	private String addressUniqueId;

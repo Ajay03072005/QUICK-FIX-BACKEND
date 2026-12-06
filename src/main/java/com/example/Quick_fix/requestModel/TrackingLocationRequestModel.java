@@ -1,11 +1,9 @@
 package com.example.Quick_fix.requestModel;
 
-import java.time.LocalDateTime;
-
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PastOrPresent;
 import lombok.Data;
 
 @Data
@@ -28,7 +26,12 @@ public class TrackingLocationRequestModel {
     @DecimalMin(value = "0.0")
     private Double speed;
 
-    @NotNull
-    @PastOrPresent
-    private LocalDateTime recordedAt;
+    @DecimalMin(value = "0.0")
+    private Double accuracy;
+
+    /**
+     * Accepts ISO-8601 UTC/offset timestamps (from browsers) or server-local ISO timestamps.
+     */
+    @NotBlank
+    private String recordedAt;
 }

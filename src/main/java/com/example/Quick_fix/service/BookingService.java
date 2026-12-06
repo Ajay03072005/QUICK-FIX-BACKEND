@@ -55,6 +55,7 @@ public class BookingService {
 	private final FinanceService financeService;
 	private final DynamicPricingService dynamicPricingService;
 	private final BookingPricingDetailRepository pricingDetailRepository;
+	private final TrackingService trackingService;
 
 	public static final double DEFAULT_MAX_DISTANCE_KM = 100.0;
 
@@ -478,6 +479,10 @@ public class BookingService {
 
 		booking = bookingRepository.save(booking);
 
+		if (trackingService != null) {
+			trackingService.initializeSessionForBooking(booking, false, "BOOKING_CONFIRMED");
+		}
+
 		return mapBookingResponse(booking);
 	}
 
@@ -518,6 +523,10 @@ public class BookingService {
 		booking.setStatus(BookingStatus.CUSTOMER_CANCELLED);
 
 		booking = bookingRepository.save(booking);
+
+		if (trackingService != null) {
+			trackingService.stopTrackingSessionInternal(booking, "SESSION_STOPPED");
+		}
 
 		return mapBookingResponse(booking);
 	}
@@ -673,7 +682,20 @@ public class BookingService {
 		if (booking.getProvider() != null) {
 			response.setProviderUniqueId(booking.getProvider().getUniqueId());
 			response.setProviderName(booking.getProvider().getName());
+			response.setProviderPhone(booking.getProvider().getPhoneNumber());
+			if (booking.getProvider().getUniqueId() != null) {
+				providerAddressRepository.findByProvider_UniqueIdAndPrimary(booking.getProvider().getUniqueId(), true)
+						.ifPresent(origin -> {
+							response.setProviderLatitude(origin.getLatitude());
+							response.setProviderLongitude(origin.getLongitude());
+						});
+			}
 		}
+		boolean activeTracking = booking.getStatus() == BookingStatus.PROVIDER_EN_ROUTE
+				|| booking.getStatus() == BookingStatus.PROVIDER_NEARBY;
+		response.setTrackingActive(trackingService != null
+				? trackingService.isSessionActive(booking.getUniqueId(), booking.getStatus())
+				: activeTracking);
 
 		response.setAddressLine1(booking.getBookingAddress().getAddressLine1());
 
@@ -727,13 +749,21 @@ public class BookingService {
 
 		ServiceBookingEntity booking = getBooking(bookingUniqueId);
 
-		if (booking.getStatus() != BookingStatus.CONFIRMED && booking.getStatus() != BookingStatus.PROVIDER_EN_ROUTE) {
-			throw new RuntimeException("Only confirmed or en-route bookings can be started");
+		if (booking.getStatus() != BookingStatus.CONFIRMED
+				&& booking.getStatus() != BookingStatus.PROVIDER_ACCEPTED
+				&& booking.getStatus() != BookingStatus.PROVIDER_EN_ROUTE
+				&& booking.getStatus() != BookingStatus.PROVIDER_NEARBY
+				&& booking.getStatus() != BookingStatus.PROVIDER_ARRIVED) {
+			throw new RuntimeException("Only confirmed, en-route, or arrived bookings can be started");
 		}
 
 		booking.setStatus(BookingStatus.IN_PROGRESS);
 
 		booking = bookingRepository.save(booking);
+
+		if (trackingService != null) {
+			trackingService.stopTrackingSessionInternal(booking, "SERVICE_STARTED");
+		}
 
 		return mapBookingResponse(booking);
 	}
@@ -754,6 +784,10 @@ public class BookingService {
 
 		booking = bookingRepository.save(booking);
 
+		if (trackingService != null) {
+			trackingService.stopTrackingSessionInternal(booking, "SERVICE_COMPLETED");
+		}
+
 		return mapBookingResponse(booking);
 	}
 
@@ -768,13 +802,22 @@ public class BookingService {
 			throw new RuntimeException("No provider assigned to this booking");
 		}
 
-		if (booking.getStatus() != BookingStatus.CONFIRMED && booking.getStatus() != BookingStatus.IN_PROGRESS) {
+		if (booking.getStatus() != BookingStatus.CONFIRMED
+				&& booking.getStatus() != BookingStatus.PROVIDER_ACCEPTED
+				&& booking.getStatus() != BookingStatus.PROVIDER_EN_ROUTE
+				&& booking.getStatus() != BookingStatus.PROVIDER_NEARBY
+				&& booking.getStatus() != BookingStatus.PROVIDER_ARRIVED
+				&& booking.getStatus() != BookingStatus.IN_PROGRESS) {
 			throw new RuntimeException("Booking cannot be cancelled at this stage");
 		}
 
 		booking.setStatus(BookingStatus.PROVIDER_CANCELLED);
 
 		booking = bookingRepository.save(booking);
+
+		if (trackingService != null) {
+			trackingService.stopTrackingSessionInternal(booking, "SESSION_STOPPED");
+		}
 
 		return mapBookingResponse(booking);
 	}
@@ -785,6 +828,40 @@ public class BookingService {
 		ServiceBookingEntity booking = getBooking(bookingUniqueId);
 		booking.setStatus(BookingStatus.PROVIDER_EN_ROUTE);
 		booking = bookingRepository.save(booking);
+		if (trackingService != null) {
+			trackingService.initializeSessionForBooking(booking, true, "SESSION_STARTED");
+		}
+		return mapBookingResponse(booking);
+	}
+
+	@Transactional
+	@PreAuthorize("@accessControl.isBookingProvider(authentication, #bookingUniqueId)")
+	public BookingResponseModel markNearby(String bookingUniqueId) {
+		ServiceBookingEntity booking = getBooking(bookingUniqueId);
+		booking.setStatus(BookingStatus.PROVIDER_NEARBY);
+		booking = bookingRepository.save(booking);
+		if (trackingService != null) {
+			trackingService.initializeSessionForBooking(booking, true, "PROVIDER_NEARBY");
+		}
+		return mapBookingResponse(booking);
+	}
+
+	@Transactional
+	@PreAuthorize("@accessControl.isBookingProvider(authentication, #bookingUniqueId)")
+	public BookingResponseModel markArrived(String bookingUniqueId) {
+		ServiceBookingEntity booking = getBooking(bookingUniqueId);
+		if (booking.getStatus() != BookingStatus.CONFIRMED
+				&& booking.getStatus() != BookingStatus.PROVIDER_ACCEPTED
+				&& booking.getStatus() != BookingStatus.PROVIDER_EN_ROUTE
+				&& booking.getStatus() != BookingStatus.PROVIDER_NEARBY
+				&& booking.getStatus() != BookingStatus.PROVIDER_ARRIVED) {
+			throw new RuntimeException("Booking cannot be marked arrived at this stage");
+		}
+		booking.setStatus(BookingStatus.PROVIDER_ARRIVED);
+		booking = bookingRepository.save(booking);
+		if (trackingService != null) {
+			trackingService.stopTrackingSessionInternal(booking, "PROVIDER_ARRIVED");
+		}
 		return mapBookingResponse(booking);
 	}
 }

@@ -73,7 +73,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/bookings/provider/**").hasAnyRole("PROVIDER", "ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/bookings").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/bookings/*/provider", "/api/bookings/*/cancel").hasAnyRole("CUSTOMER", "ADMIN")
-                .requestMatchers(HttpMethod.PUT, "/api/bookings/*/accept", "/api/bookings/*/reject", "/api/bookings/*/start", "/api/bookings/*/complete", "/api/bookings/*/provider-cancel", "/api/bookings/*/en-route").hasAnyRole("PROVIDER", "ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/bookings/*/accept", "/api/bookings/*/reject", "/api/bookings/*/start", "/api/bookings/*/complete", "/api/bookings/*/provider-cancel", "/api/bookings/*/en-route", "/api/bookings/*/nearby", "/api/bookings/*/arrived").hasAnyRole("PROVIDER", "ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/bookings/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/reviews").hasAnyRole("CUSTOMER", "ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/reviews/customer/**").hasAnyRole("CUSTOMER", "ADMIN")
@@ -94,7 +94,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.stream(allowedOrigins.split(","))
+        configuration.setAllowedOriginPatterns(Arrays.stream(allowedOrigins.split(","))
                 .map(String::trim).filter(origin -> !origin.isEmpty()).toList());
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "X-Requested-With", "Accept", "Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers"));

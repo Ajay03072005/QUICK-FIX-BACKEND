@@ -16,6 +16,10 @@ public enum BookingStatus {
 
 	PROVIDER_EN_ROUTE,
 
+	PROVIDER_NEARBY,
+
+	PROVIDER_ARRIVED,
+
 	IN_PROGRESS,
 
 	COMPLETED,
