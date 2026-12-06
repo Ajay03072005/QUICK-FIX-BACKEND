@@ -11,15 +11,11 @@ import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
-import com.example.Quick_fix.Entity.ServiceBookingEntity;
-import com.example.Quick_fix.repository.BookingRepository;
-import com.example.Quick_fix.repository.CustomerAuthRepository;
-import com.example.Quick_fix.repository.ProviderAuthRepository;
+import com.example.Quick_fix.service.TrackingAuthorizationService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -33,9 +29,7 @@ public class TrackingChannelInterceptor implements ChannelInterceptor {
             Pattern.compile("^/topic/tracking/([^/]+)$");
 
     private final JwtTokenProvider tokenProvider;
-    private final BookingRepository bookingRepository;
-    private final CustomerAuthRepository customerAuthRepository;
-    private final ProviderAuthRepository providerAuthRepository;
+    private final TrackingAuthorizationService trackingAuthorizationService;
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
@@ -96,21 +90,6 @@ public class TrackingChannelInterceptor implements ChannelInterceptor {
             throw new SecurityException("Only authorized booking tracking subscriptions are allowed");
         }
 
-        ServiceBookingEntity booking = bookingRepository.findByUniqueId(bookingUniqueId)
-                .orElseThrow(() -> new SecurityException("Booking not found"));
-        String email = accessor.getUser().getName();
-        boolean customerAccess = customerAuthRepository.findByEmail(email)
-                .map(auth -> auth.getCustomer().getId().equals(booking.getCustomer().getId()))
-                .orElse(false);
-        boolean providerAccess = providerAuthRepository.findByEmail(email)
-                .map(auth -> booking.getProvider() != null
-                        && auth.getProvider().getId().equals(booking.getProvider().getId()))
-                .orElse(false);
-        boolean adminAccess = accessor.getUser() instanceof Authentication authentication
-                && authentication.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
-        if (!customerAccess && !providerAccess && !adminAccess) {
-            throw new SecurityException("User is not authorized for this booking");
-        }
+        trackingAuthorizationService.verifySubscriptionAccess(bookingUniqueId, accessor.getUser());
     }
 }

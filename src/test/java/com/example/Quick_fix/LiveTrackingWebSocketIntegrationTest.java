@@ -71,7 +71,6 @@ class LiveTrackingWebSocketIntegrationTest {
 
     @BeforeEach
     void init() {
-        System.err.println(">>> TEST TRACE: init() entered");
         objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
         objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
@@ -251,13 +250,11 @@ class LiveTrackingWebSocketIntegrationTest {
 
     @Test
     void fullTwoSessionRealTimeTrackingLifecycleAndHttpFallback() throws Exception {
-        System.err.println(">>> TEST TRACE: starting fullTwoSessionRealTimeTrackingLifecycleAndHttpFallback");
         String custEmail = "track-cust-" + sixCharUid() + "@test.com";
         String provEmail = "track-prov-" + sixCharUid() + "@test.com";
         CustomerEntity customer = createCustomer(custEmail, "91" + System.nanoTime() % 100000000L);
         ProviderEntity provider = createProvider(provEmail, "92" + System.nanoTime() % 100000000L, 12.9716, 77.5946);
         ServiceEntity service = createService();
-        System.err.println(">>> TEST TRACE: seeded entities");
 
         String custToken = customerToken(customer, custEmail);
         String provToken = providerToken(provider, provEmail);
@@ -266,7 +263,6 @@ class LiveTrackingWebSocketIntegrationTest {
         double destLat = 12.9784;
         double destLng = 77.6408;
         String bookingUid = createConfirmedBooking(customer, custToken, provider, provToken, service, destLat, destLng);
-        System.err.println(">>> TEST TRACE: created & confirmed booking " + bookingUid);
 
         WebSocketStompClient wsClient = createStompClient();
         StompSession customerSession = connectStomp(wsClient, custToken);
