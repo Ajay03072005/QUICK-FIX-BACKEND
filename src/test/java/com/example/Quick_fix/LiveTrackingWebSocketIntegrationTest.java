@@ -21,8 +21,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.messaging.converter.StringMessageConverter;
+import org.springframework.messaging.Message;
+import org.springframework.messaging.MessageHeaders;
+import org.springframework.messaging.converter.AbstractMessageConverter;
 import org.springframework.messaging.simp.stomp.StompCommand;
+import org.springframework.util.MimeTypeUtils;
 import org.springframework.messaging.simp.stomp.StompFrameHandler;
 import org.springframework.messaging.simp.stomp.StompHeaders;
 import org.springframework.messaging.simp.stomp.StompSession;
@@ -171,7 +174,26 @@ class LiveTrackingWebSocketIntegrationTest {
 
     private WebSocketStompClient createStompClient() {
         WebSocketStompClient client = new WebSocketStompClient(new StandardWebSocketClient());
-        client.setMessageConverter(new StringMessageConverter());
+        client.setMessageConverter(new AbstractMessageConverter(MimeTypeUtils.APPLICATION_JSON, MimeTypeUtils.TEXT_PLAIN) {
+            @Override
+            protected boolean supports(Class<?> clazz) {
+                return String.class.equals(clazz);
+            }
+
+            @Override
+            protected Object convertFromInternal(Message<?> message, Class<?> targetClass, Object conversionHint) {
+                Object payload = message.getPayload();
+                if (payload instanceof byte[] bytes) {
+                    return new String(bytes, StandardCharsets.UTF_8);
+                }
+                return payload != null ? payload.toString() : null;
+            }
+
+            @Override
+            protected Object convertToInternal(Object payload, MessageHeaders headers, Object conversionHint) {
+                return payload != null ? payload.toString().getBytes(StandardCharsets.UTF_8) : new byte[0];
+            }
+        });
         return client;
     }
 
@@ -184,7 +206,17 @@ class LiveTrackingWebSocketIntegrationTest {
                         "ws://localhost:" + port + "/ws",
                         new WebSocketHttpHeaders(),
                         headers,
-                        new StompSessionHandlerAdapter() {})
+                        new StompSessionHandlerAdapter() {
+                            @Override
+                            public void handleException(StompSession session, StompCommand command, StompHeaders headers, byte[] payload, Throwable exception) {
+                                System.err.println(">>> WS CLIENT STOMP ERROR [" + command + "]: " + exception.getMessage());
+                            }
+
+                            @Override
+                            public void handleTransportError(StompSession session, Throwable exception) {
+                                System.err.println(">>> WS CLIENT TRANSPORT ERROR: " + exception.getMessage());
+                            }
+                        })
                 .get(5, TimeUnit.SECONDS);
     }
 
